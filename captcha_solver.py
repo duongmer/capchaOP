@@ -1,132 +1,168 @@
-import time
-from selenium import webdriver
-import warnings
-import keyboard
-import random
-import pandas as pd
-from webdriver_manager.chrome import ChromeDriverManager
-
-warnings.filterwarnings("ignore", category=DeprecationWarning)
-from selenium.webdriver.common.by import By
+import sys
 import io
 import os
+import time
+import warnings
+import random
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+import onnxruntime
+import cv2
+import numpy as np
+import ddddocr
 from PIL import Image
 
-" Please give url and xpath of captcha image as parameter to solve function of this class "
-# To learn how to find xpath see Readme.md
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.chrome.service import Service
+
+# import pandas as pd
+# from webdriver_manager.chrome import ChromeDriverManager
+
+warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 
 class CaptchaCracker:
     def __init__(self):
         self.start_time = time.time()
         self.driver = self.__get_driver()
-        self.attempts = 1
+
+        # 1. Khởi tạo ddddocr
+        self.ocr = ddddocr.DdddOcr(show_ad=False)
+        # 2. Khóa bộ ký tự: chỉ chữ cái & số
+        self.ocr.set_ranges("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
 
     @staticmethod
     def __get_driver(incognito=False, port_rotate=False):
         chrome_options = webdriver.ChromeOptions()
-
-        if port_rotate is True:
-            port_no = random.randint(8081, 9999)
-        else:
-            port_no = 8080
-        if incognito is True:
+        if incognito:
             chrome_options.add_argument("--incognito")
-        driver = webdriver.Chrome(
-            ChromeDriverManager().install(),
-            chrome_options=chrome_options, port=port_no)
+
+        driver = webdriver.Chrome(options=chrome_options)
         return driver
 
-    def __google_lens(self):
-        driver = self.__get_driver(incognito=True, port_rotate=True)
-        sleep_time = 1.25
-        driver.get('https://images.google.com/')
+    def preprocess_image(self, image_bytes):
+        """Dùng OpenCV tiền xử lý và lọc nhiễu ảnh"""
         try:
-            accpt = driver.find_element(By.XPATH, '//*[@id="L2AGLb"]/div')
-            driver.execute_script('arguments[0].click()', accpt)
-        except Exception:
-            pass
-        time.sleep(sleep_time)
-        lens = driver.find_element(By.XPATH, '//div[@class="nDcEnd"]')
-        driver.execute_script('arguments[0].click();', lens)
-        time.sleep(sleep_time)
+            nparr = np.frombuffer(image_bytes, np.uint8)
+            img = cv2.imdecode(nparr, cv2.IMREAD_GRAYSCALE)
 
-        # Upload button
-        driver.find_element(By.XPATH, '//span[@class="DV7the"]').click()
-        time.sleep(sleep_time)
-        keyboard.write(
-            os.path.join(os.getcwd() + "\captcha_ss.png"))
-        keyboard.press_and_release('return')
-        time.sleep(2)
+            # 1. Nhị phân hóa (tách đen trắng)
+            _, thresh = cv2.threshold(img, 180, 255, cv2.THRESH_BINARY)
 
-        # Text button
-        driver.find_element(By.XPATH, '//*[@id="ucj-4"]/span[1]').click()
-        time.sleep(1)
+            # 2. Khử chấm nhiễu li ti
+            denoised = cv2.medianBlur(thresh, 3)
+
+            _, buffer = cv2.imencode('.png', denoised)
+            return buffer.tobytes()
+        except Exception as e:
+            print(f"Lỗi tiền xử lý OpenCV: {e}")
+            return image_bytes
+
+    def __ocr_image(self, image_bytes):
+        """Nhận diện ký tự sau khi làm sạch ảnh"""
         try:
-            driver.find_element(By.XPATH,
-                                '//*[@id="yDmH0d"]/div[3]/c-wiz/div/c-wiz/div/div[2]/div/div/div/div/div[1]/div/div[2]/div/button/span').click()
-            answer = ''.join(driver.find_element(By.XPATH,
-                                                 '//*[@id="yDmH0d"]/div[3]/c-wiz/div/c-wiz/div/div[2]/div/div/span/div/div[2]').get_attribute(
-                'innerHTML').replace('"', '').split())
-            return answer
-        except Exception:
-            driver.quit()
+            cleaned_bytes = self.preprocess_image(image_bytes)
+            text = self.ocr.classification(cleaned_bytes)
+            return text.strip()
+        except Exception as e:
+            print(f"Lỗi OCR: {e}")
             return None
 
-    def solve(self, url, captcha_xpath):
+    def solve(self, url, captcha_xpath, input_xpath, submit_xpath,
+              username_xpath=None, username=None,
+              password_xpath=None, password=None,
+              max_retries=3):
+        """
+        Tự động điền form đăng nhập, giải captcha và login vào hệ thống
+        """
         self.driver.maximize_window()
         self.driver.get(url)
-        time.sleep(5)
+        time.sleep(2)
 
-        # captcha screenshot and save
-        captcha_elem = self.driver.find_element(By.XPATH, captcha_xpath)
+        for attempt in range(1, max_retries + 1):
+            print(f"--- Lần thử {attempt}/{max_retries} ---")
+            try:
+                # 1. Tự động điền Username (nếu có cấu hình)
+                if username_xpath and username:
+                    user_elem = self.driver.find_element(By.XPATH, username_xpath)
+                    user_elem.clear()
+                    user_elem.send_keys(username)
 
-        # Scroll to that element
-        self.driver.execute_script("arguments[0].scrollIntoView();", captcha_elem)
-        time.sleep(0.25)
-        screenshot = captcha_elem.screenshot_as_png
-        imageStream = io.BytesIO(screenshot)
-        image = Image.open(imageStream)
-        image.save('captcha_ss.png')
-        answer = self.__google_lens()
+                # 2. Tự động điền Password (nếu có cấu hình)
+                if password_xpath and password:
+                    pass_elem = self.driver.find_element(By.XPATH, password_xpath)
+                    pass_elem.clear()
+                    pass_elem.send_keys(password)
 
-        # Your code (Data Extraction etc.) starts here
+                # 3. Lấy ảnh Captcha và nhận diện
+                captcha_elem = self.driver.find_element(By.XPATH, captcha_xpath)
+                self.driver.execute_script("arguments[0].scrollIntoView();", captcha_elem)
+                time.sleep(0.5)
 
-        " You can add your logic here to take the result from Google lens and try it in the webpage until a condition satisfies" \
-        " I am doing it this way just as an example "
+                screenshot_bytes = captcha_elem.screenshot_as_png
+                answer = self.__ocr_image(screenshot_bytes)
+                print(f"Kết quả nhận diện Captcha: {answer}")
 
-        if answer is not None:
-            print(f"Captcha Answer from Google Lens ----> {answer}")
-            user_answer = input("Please enter you answer (Y/N) ----> ")
-            if user_answer == 'Y':
-                print("Google lens gave correct answer. Quit Program.")
-                total_time = round(time.time() - self.start_time, 2)
-                print(f"Attempts made ---> {self.attempts}")
-                print(f"Total Time Taken ---> {total_time}")
-                self.driver.quit()
-            else:
-                print('Google Lens did not give correct answer, Retrying')
-                self.attempts += 1
-                self.solve(url, captcha_xpath)
+                if not answer:
+                    print("Không nhận diện được ký tự, thử lại...")
+                    continue
 
-        else:
-            print('Google Lens could not get answer, Retrying')
-            self.attempts += 1
+                # 4. Điền mã Captcha vào ô
+                captcha_input = self.driver.find_element(By.XPATH, input_xpath)
+                captcha_input.clear()
+                captcha_input.send_keys(answer)
 
-            self.solve(url, captcha_xpath)
+                # 5. Bấm nút Đăng nhập / Submit
+                submit_button = self.driver.find_element(By.XPATH, submit_xpath)
+                submit_button.click()
+                time.sleep(2)
+
+                # 6. Kiểm tra kết quả phản hồi của trang web
+                # Kiểm tra xem có hiển thị Dashboard hay thông báo thành công không
+                is_logged_in = False
+                try:
+                    dashboard_elem = self.driver.find_element(By.ID, "dashboard")
+                    if dashboard_elem.is_displayed():
+                        is_logged_in = True
+                except Exception:
+                    pass
+
+                try:
+                    result_text = self.driver.find_element(By.ID, "result").text
+                    print(f"Phản hồi từ trang web: {result_text}")
+                    if "thành công" in result_text.lower() or "correct" in result_text.lower():
+                        is_logged_in = True
+                except Exception:
+                    pass
+
+                if is_logged_in:
+                    print("=> [THÀNH CÔNG] Đã tự động đăng nhập vào hệ thống!")
+                    time.sleep(5)  # Giữ màn hình 5s cho người dùng quan sát
+                    break
+                else:
+                    print("=> Đăng nhập chưa thành công, chuẩn bị thử lại...")
+
+            except Exception as e:
+                print(f"Lỗi thao tác: {e}")
+                time.sleep(1)
 
 
-# Read Test Url Excel file
-df = pd.read_excel("urls_testing.xlsx")
-
-# Use the attached Excel sheet for testing
-for url in df['URL (Text captcha)']:
-    print("URL ---->", url)
-    captcha_xpath = input("Please enter captcha xpath and press Enter ----> ")
-    if captcha_xpath == 'Pass':
-        continue
+if __name__ == "__main__":
     crack = CaptchaCracker()
-    crack.solve(
-        url=url,
-        captcha_xpath=captcha_xpath
-    )
+    try:
+        crack.solve(
+            url="http://localhost:8000",
+            username_xpath='//*[@id="username"]',       # XPath ô Tên đăng nhập
+            username="admin",                           # Tên tài khoản
+            password_xpath='//*[@id="password"]',       # XPath ô Mật khẩu
+            password="123456",                          # Mật khẩu
+            captcha_xpath='//*[@id="captcha"]',         # XPath ảnh captcha
+            input_xpath='//*[@id="captchaInput"]',      # XPath ô nhập mã captcha
+            submit_xpath='//*[@id="submitBtn"]',        # XPath nút Đăng nhập
+            max_retries=3
+        )
+    finally:
+        crack.driver.quit()

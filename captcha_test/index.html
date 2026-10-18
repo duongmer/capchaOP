@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hệ Thống Đăng Nhập Xác Thực Captcha</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .card { width: 440px; background: white; padding: 36px 32px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+    h2 { font-size: 24px; color: #1a1a1a; margin-bottom: 8px; text-align: center; }
+    p.subtitle { color: #666; font-size: 14px; text-align: center; margin-bottom: 24px; }
+    .form-group { margin-bottom: 18px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #333; margin-bottom: 6px; }
+    input[type="text"], input[type="password"] { width: 100%; padding: 12px 14px; font-size: 15px; border: 1.5px solid #dcdfe6; border-radius: 8px; outline: none; transition: 0.2s; }
+    input[type="text"]:focus, input[type="password"]:focus { border-color: #409eff; box-shadow: 0 0 0 3px rgba(64,158,255,0.15); }
+    .captcha-row { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    #captcha { height: 48px; border: 1px solid #dcdfe6; border-radius: 6px; display: block; }
+    .btn-submit { width: 100%; padding: 12px; background: #409eff; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .btn-submit:hover { background: #66b1ff; }
+    #result { margin-top: 16px; font-size: 14px; font-weight: 600; text-align: center; min-height: 22px; }
+    .success { color: #67c23a; }
+    .error { color: #f56c6c; }
+    
+    /* Dashboard view sau khi login thành công */
+    #dashboard { display: none; text-align: center; }
+    #dashboard h3 { color: #67c23a; font-size: 22px; margin-bottom: 12px; }
+    #dashboard p { color: #555; font-size: 15px; line-height: 1.6; }
+    .badge { display: inline-block; padding: 6px 14px; background: #e1f3d8; color: #67c23a; border-radius: 20px; font-size: 13px; font-weight: 600; margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<div class="card" id="loginCard">
+    <h2>Đăng Nhập Hệ Thống</h2>
+    <p class="subtitle">Trang kiểm thử tự động giải Captcha và Login</p>
+
+    <div class="form-group">
+        <label for="username">Tên đăng nhập</label>
+        <input id="username" type="text" placeholder="Nhập tên đăng nhập" value="admin">
+    </div>
+
+    <div class="form-group">
+        <label for="password">Mật khẩu</label>
+        <input id="password" type="password" placeholder="Nhập mật khẩu" value="123456">
+    </div>
+
+    <div class="form-group">
+        <label>Mã xác nhận Captcha</label>
+        <div class="captcha-row">
+            <img id="captcha" src="captcha.png" alt="CAPTCHA">
+            <input id="captchaInput" type="text" autocomplete="off" placeholder="Nhập mã xác nhận">
+        </div>
+    </div>
+
+    <button id="submitBtn" class="btn-submit" type="button">Đăng Nhập</button>
+
+    <div id="result"></div>
+</div>
+
+<div class="card" id="dashboard">
+    <h3>🎉 ĐĂNG NHẬP THÀNH CÔNG!</h3>
+    <p>Chào mừng bạn đã đăng nhập thành công vào trang quản trị.</p>
+    <p>Captcha đã được nhận diện và tự động xác thực chính xác.</p>
+    <div class="badge">Trạng thái: Đã đăng nhập (Session Active)</div>
+</div>
+
+<script>
+document.getElementById("submitBtn").addEventListener("click", function () {
+    const user = document.getElementById("username").value.trim();
+    const pass = document.getElementById("password").value.trim();
+    const captchaVal = document.getElementById("captchaInput").value.trim();
+    const result = document.getElementById("result");
+
+    if (!user || !pass) {
+        result.textContent = "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu!";
+        result.className = "error";
+        return;
+    }
+
+    // Chấp nhận cả 7ubtbg và 7ubtBG hoặc A7K29
+    const validCodes = ["7ubtbg", "7ubtbg", "a7k29"];
+    if (validCodes.includes(captchaVal.toLowerCase())) {
+        result.textContent = "Mã Captcha chính xác! Đang đăng nhập...";
+        result.className = "success";
+
+        // Chuyển sang màn hình Dashboard thành công sau 0.8 giây
+        setTimeout(function() {
+            document.getElementById("loginCard").style.display = "none";
+            document.getElementById("dashboard").style.display = "block";
+        }, 800);
+    } else {
+        result.textContent = "Mã CAPTCHA không chính xác, vui lòng thử lại!";
+        result.className = "error";
+    }
+});
+</script>
+
+</body>
+</html>
