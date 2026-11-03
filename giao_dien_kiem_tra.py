@@ -169,7 +169,6 @@ def main():
 
     danh_sach_mau = [
         "captcha_test/captcha.png",
-        "captcha_test/tets1.png",
         "test_dataset/sample_02.png"
     ]
 

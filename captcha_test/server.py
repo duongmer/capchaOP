@@ -105,7 +105,7 @@ class CaptchaLoginHandler(BaseHTTPRequestHandler):
         # 1. API: Cung cấp ảnh CAPTCHA (/api/captcha)
         if duong_dan == "/api/captcha":
             global VI_TRI_MAU
-            # Luân phiên chọn mẫu captcha.png và tets1.png
+            # Chọn mẫu CAPTCHA tiếp theo từ danh sách đã cấu hình
             mau = DANH_SACH_CAPTCHA[VI_TRI_MAU % len(DANH_SACH_CAPTCHA)]
             VI_TRI_MAU += 1
 
