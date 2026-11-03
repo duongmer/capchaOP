@@ -1,0 +1,62 @@
+{
+    "sample_01.png": {
+        "ground_truth": "7ubtBG",
+        "mo_ta": "Captcha gốc của bài toán (chữ, số, lưới nền, khung)"
+    },
+    "sample_02.png": {
+        "ground_truth": "K9P4M",
+        "mo_ta": "Chữ in hoa và số phổ biến"
+    },
+    "sample_03.png": {
+        "ground_truth": "8B6G2Z",
+        "mo_ta": "Bộ kiểm thử cặp dễ nhầm: B/8, G/6, Z/2"
+    },
+    "sample_04.png": {
+        "ground_truth": "S5O0I1",
+        "mo_ta": "Bộ kiểm thử cặp dễ nhầm: S/5, O/0, I/1"
+    },
+    "sample_05.png": {
+        "ground_truth": "X7R3N",
+        "mo_ta": "Chữ và số nét thẳng góc cạnh"
+    },
+    "sample_06.png": {
+        "ground_truth": "H4T9Q",
+        "mo_ta": "Chữ hoa và số tiêu chuẩn"
+    },
+    "sample_07.png": {
+        "ground_truth": "m2k8w",
+        "mo_ta": "Chữ thường và số"
+    },
+    "sample_08.png": {
+        "ground_truth": "A7K29",
+        "mo_ta": "Mã test tets1 chuẩn từ hệ thống test"
+    },
+    "sample_09.png": {
+        "ground_truth": "C8D3E",
+        "mo_ta": "Chữ bo cong và số 3, 8"
+    },
+    "sample_10.png": {
+        "ground_truth": "F5P9Y",
+        "mo_ta": "Chữ có nhánh và số 5, 9"
+    },
+    "sample_11.png": {
+        "ground_truth": "9V2W4",
+        "mo_ta": "Số và chữ góc chéo"
+    },
+    "sample_12.png": {
+        "ground_truth": "E3R8T",
+        "mo_ta": "Chữ hoa xen kẽ số 3, 8"
+    },
+    "sample_13.png": {
+        "ground_truth": "N6M1L",
+        "mo_ta": "Chữ hoa và số 6, 1"
+    },
+    "sample_14.png": {
+        "ground_truth": "4P8K2",
+        "mo_ta": "Tập hợp số chẵn và chữ"
+    },
+    "sample_15.png": {
+        "ground_truth": "T9B5X",
+        "mo_ta": "Tập hợp đa dạng có B và 5"
+    }
+}

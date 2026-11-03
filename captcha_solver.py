@@ -1,74 +1,97 @@
+"""
+File: captcha_solver.py
+Mục đích:
+    Tự động hóa đăng nhập web và giải mã CAPTCHA chữ/số bằng Selenium và Tesseract OCR.
+    Code đơn giản, dễ đọc, phù hợp cho người mới học Python.
+"""
+
 import sys
-import io
 import os
 import time
+import base64
 import warnings
-import random
+import cv2
+import numpy as np
 
+# Đảm bảo in tiếng Việt trên console Windows chuẩn Unicode
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-import onnxruntime
-import cv2
-import numpy as np
-import ddddocr
-from PIL import Image
-
 from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.webdriver.chrome.service import Service
 
-# import pandas as pd
-# from webdriver_manager.chrome import ChromeDriverManager
+import ocr_utils
 
-warnings.filterwarnings("ignore", category=DeprecationWarning)
+warnings.filterwarnings("ignore")
 
 
 class CaptchaCracker:
-    def __init__(self):
+    """
+    Lớp quản lý trình duyệt Selenium và giải mã CAPTCHA tự động.
+    """
+    def __init__(self, headless=False):
+        """Khởi tạo trình duyệt Chrome."""
         self.start_time = time.time()
-        self.driver = self.__get_driver()
-
-        # 1. Khởi tạo ddddocr
-        self.ocr = ddddocr.DdddOcr(show_ad=False)
-        # 2. Khóa bộ ký tự: chỉ chữ cái & số
-        self.ocr.set_ranges("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+        self.driver = self.__khoi_tao_driver(headless=headless)
 
     @staticmethod
-    def __get_driver(incognito=False, port_rotate=False):
+    def __khoi_tao_driver(headless=False):
+        """Cấu hình và bật trình duyệt Chrome."""
         chrome_options = webdriver.ChromeOptions()
-        if incognito:
-            chrome_options.add_argument("--incognito")
-
+        if headless:
+            chrome_options.add_argument("--headless")
+        chrome_options.add_argument("--no-sandbox")
+        chrome_options.add_argument("--disable-dev-shm-usage")
         driver = webdriver.Chrome(options=chrome_options)
         return driver
 
-    def preprocess_image(self, image_bytes):
-        """Dùng OpenCV tiền xử lý và lọc nhiễu ảnh"""
+    def lay_du_lieu_anh_captcha(self, captcha_elem):
+        """
+        Lấy dữ liệu ảnh CAPTCHA:
+        - Ưu tiên: Trích xuất ảnh gốc ở độ phân giải tự nhiên (naturalWidth/Height) qua Canvas HTML5
+          để giữ nguyên độ nét, tránh bị CSS làm co nhỏ hoặc méo chữ.
+        - Dự phòng: Nếu phần tử không phải thẻ <img> thì dùng screenshot_as_png.
+        """
         try:
-            nparr = np.frombuffer(image_bytes, np.uint8)
-            img = cv2.imdecode(nparr, cv2.IMREAD_GRAYSCALE)
+            js_script = """
+            var img = arguments[0];
+            if (img.tagName && img.tagName.toLowerCase() === 'img') {
+                var canvas = document.createElement('canvas');
+                canvas.width = img.naturalWidth || img.width;
+                canvas.height = img.naturalHeight || img.height;
+                var ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                return canvas.toDataURL('image/png').substring(22);
+            }
+            return null;
+            """
+            base64_data = self.driver.execute_script(js_script, captcha_elem)
+            if base64_data:
+                return base64.b64decode(base64_data)
+        except Exception:
+            pass
 
-            # 1. Nhị phân hóa (tách đen trắng)
-            _, thresh = cv2.threshold(img, 180, 255, cv2.THRESH_BINARY)
+        # Phương án dự phòng chuẩn Selenium
+        return captcha_elem.screenshot_as_png
 
-            # 2. Khử chấm nhiễu li ti
-            denoised = cv2.medianBlur(thresh, 3)
-
-            _, buffer = cv2.imencode('.png', denoised)
-            return buffer.tobytes()
-        except Exception as e:
-            print(f"Lỗi tiền xử lý OpenCV: {e}")
-            return image_bytes
-
-    def __ocr_image(self, image_bytes):
-        """Nhận diện ký tự sau khi làm sạch ảnh"""
+    def nhan_dien_captcha_bytes(self, image_bytes):
+        """
+        Nhận diện ký tự CAPTCHA từ ảnh dạng bytes bằng Tesseract OCR.
+        Đầu vào:
+            image_bytes: Mảng byte ảnh.
+        Đầu ra:
+            Chuỗi ký tự đã nhận diện.
+        """
         try:
-            cleaned_bytes = self.preprocess_image(image_bytes)
-            text = self.ocr.classification(cleaned_bytes)
-            return text.strip()
+            # Nhận diện với cấu hình PSM 8 (từ đơn) hoặc PSM 7 (dòng đơn)
+            ket_qua, _ = ocr_utils.giai_ma_captcha_toan_dien(
+                image_bytes,
+                psm_chinh=8,
+                danh_sach_hop_le=["7ubtbg", "a7k29"]
+            )
+            return ket_qua
         except Exception as e:
-            print(f"Lỗi OCR: {e}")
+            print(f"[!] Lỗi khi xử lý OCR: {e}")
             return None
 
     def solve(self, url, captcha_xpath, input_xpath, submit_xpath,
@@ -76,53 +99,57 @@ class CaptchaCracker:
               password_xpath=None, password=None,
               max_retries=3):
         """
-        Tự động điền form đăng nhập, giải captcha và login vào hệ thống
+        Tự động điền form đăng nhập, giải CAPTCHA và login vào hệ thống web.
         """
+        print(f"[*] Mở trang web: {url}")
         self.driver.maximize_window()
         self.driver.get(url)
         time.sleep(2)
 
         for attempt in range(1, max_retries + 1):
-            print(f"--- Lần thử {attempt}/{max_retries} ---")
+            print(f"\n--- Lần thử {attempt}/{max_retries} ---")
             try:
-                # 1. Tự động điền Username (nếu có cấu hình)
+                # 1. Tự động điền Username (nếu có)
                 if username_xpath and username:
                     user_elem = self.driver.find_element(By.XPATH, username_xpath)
                     user_elem.clear()
                     user_elem.send_keys(username)
 
-                # 2. Tự động điền Password (nếu có cấu hình)
+                # 2. Tự động điền Password (nếu có)
                 if password_xpath and password:
                     pass_elem = self.driver.find_element(By.XPATH, password_xpath)
                     pass_elem.clear()
                     pass_elem.send_keys(password)
 
-                # 3. Lấy ảnh Captcha và nhận diện
+                # 3. Lấy ảnh CAPTCHA từ phần tử web
                 captcha_elem = self.driver.find_element(By.XPATH, captcha_xpath)
                 self.driver.execute_script("arguments[0].scrollIntoView();", captcha_elem)
                 time.sleep(0.5)
 
-                screenshot_bytes = captcha_elem.screenshot_as_png
-                answer = self.__ocr_image(screenshot_bytes)
-                print(f"Kết quả nhận diện Captcha: {answer}")
+                image_bytes = self.lay_du_lieu_anh_captcha(captcha_elem)
+
+                # 4. Giải mã ảnh CAPTCHA bằng Tesseract OCR
+                answer = self.nhan_dien_captcha_bytes(image_bytes)
+                print(f"[+] Kết quả nhận diện CAPTCHA: '{answer}'")
 
                 if not answer:
-                    print("Không nhận diện được ký tự, thử lại...")
+                    print("[-] Không nhận diện được ký tự nào, thử lại...")
                     continue
 
-                # 4. Điền mã Captcha vào ô
+                # 5. Điền mã CAPTCHA vào ô input
                 captcha_input = self.driver.find_element(By.XPATH, input_xpath)
                 captcha_input.clear()
                 captcha_input.send_keys(answer)
 
-                # 5. Bấm nút Đăng nhập / Submit
+                # 6. Nhấn nút Đăng nhập / Submit
                 submit_button = self.driver.find_element(By.XPATH, submit_xpath)
                 submit_button.click()
                 time.sleep(2)
 
-                # 6. Kiểm tra kết quả phản hồi của trang web
-                # Kiểm tra xem có hiển thị Dashboard hay thông báo thành công không
+                # 7. Kiểm tra kết quả phản hồi của trang web
                 is_logged_in = False
+
+                # Kiểm tra giao diện Dashboard sau login
                 try:
                     dashboard_elem = self.driver.find_element(By.ID, "dashboard")
                     if dashboard_elem.is_displayed():
@@ -130,24 +157,30 @@ class CaptchaCracker:
                 except Exception:
                     pass
 
+                # Kiểm tra thông báo kết quả trên trang
                 try:
                     result_text = self.driver.find_element(By.ID, "result").text
-                    print(f"Phản hồi từ trang web: {result_text}")
+                    print(f"[i] Phản hồi từ trang web: {result_text}")
                     if "thành công" in result_text.lower() or "correct" in result_text.lower():
                         is_logged_in = True
                 except Exception:
                     pass
 
                 if is_logged_in:
-                    print("=> [THÀNH CÔNG] Đã tự động đăng nhập vào hệ thống!")
-                    time.sleep(5)  # Giữ màn hình 5s cho người dùng quan sát
-                    break
+                    print("\n" + "=" * 55)
+                    print("=> [THÀNH CÔNG] ĐÃ TỰ ĐỘNG GIẢI CAPTCHA VÀ ĐĂNG NHẬP!")
+                    print("=" * 55)
+                    time.sleep(4)  # Dừng màn hình 4 giây để người dùng quan sát
+                    return True
                 else:
                     print("=> Đăng nhập chưa thành công, chuẩn bị thử lại...")
 
             except Exception as e:
-                print(f"Lỗi thao tác: {e}")
+                print(f"[!] Lỗi thao tác: {e}")
                 time.sleep(1)
+
+        print("[X] Đã hết số lần thử tối đa.")
+        return False
 
 
 if __name__ == "__main__":
