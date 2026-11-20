@@ -44,6 +44,9 @@ import ocr_utils
 # }
 SESSIONS = {}
 
+# Lưu trữ lịch sử kiểm thử dành riêng cho Chrome Extension
+LICH_SU_KIEM_THU = []
+
 # Danh sách mẫu CAPTCHA có sẵn để luân chuyển
 DANH_SACH_CAPTCHA = [
     {"file": "captcha.png", "code": "7ubtBG"}
@@ -84,23 +87,113 @@ def lay_hoac_tao_session_id(headers):
 
 
 class CaptchaLoginHandler(BaseHTTPRequestHandler):
-    """Lớp xử lý các yêu cầu HTTP GET và POST từ website localhost:8000."""
+    """Lớp xử lý các yêu cầu HTTP GET và POST từ website localhost:8000 và Chrome Extension."""
 
     def gui_phan_hoi_json(self, du_lieu, ma_trang_thai=200, set_cookie_sid=None):
-        """Gửi dữ liệu dạng JSON về cho trình duyệt."""
+        """Gửi dữ liệu dạng JSON về cho trình duyệt kèm header CORS chuẩn."""
         noi_dung = json.dumps(du_lieu, ensure_ascii=False).encode("utf-8")
         self.send_response(ma_trang_thai)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(noi_dung)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, DELETE")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
         if set_cookie_sid:
             self.send_header("Set-Cookie", f"session_id={set_cookie_sid}; Path=/; SameSite=Lax")
         self.end_headers()
         self.wfile.write(noi_dung)
 
+    def do_OPTIONS(self):
+        """Xử lý preflight CORS cho trình duyệt & Chrome Extension."""
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, DELETE")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
+        self.send_header("Access-Control-Max-Age", "86400")
+        self.end_headers()
+
+    def do_DELETE(self):
+        """Xử lý yêu cầu DELETE (ví dụ xóa lịch sử kiểm thử)."""
+        duong_dan = self.path.split("?")[0]
+        if duong_dan == "/api/extension/history":
+            global LICH_SU_KIEM_THU
+            LICH_SU_KIEM_THU.clear()
+            self.gui_phan_hoi_json({
+                "success": True,
+                "message": "Đã xóa toàn bộ lịch sử kiểm thử."
+            })
+            return
+        self.send_error(404, "Duong dan khong ton tai")
+
     def do_GET(self):
-        """Xử lý các yêu cầu GET (tải trang web hoặc lấy ảnh CAPTCHA)."""
+        """Xử lý các yêu cầu GET (tải trang web, ảnh CAPTCHA, hoặc API Extension)."""
         duong_dan = self.path.split("?")[0]
         sid, la_moi = lay_hoac_tao_session_id(self.headers)
+
+        # 0. API: Kiểm tra trạng thái máy chủ (/api/health)
+        if duong_dan == "/api/health":
+            self.gui_phan_hoi_json({
+                "status": "ok",
+                "backend": "CAPTCHA OCR Service",
+                "version": "1.0.0",
+                "tesseract": {
+                    "available": True,
+                    "cmd": getattr(ocr_utils.pytesseract.pytesseract, "tesseract_cmd", "tesseract")
+                },
+                "active_sessions": len(SESSIONS),
+                "timestamp": int(time.time())
+            })
+            return
+
+        # 0.1. API: Lịch sử kiểm thử của Chrome Extension (/api/extension/history)
+        if duong_dan == "/api/extension/history":
+            self.gui_phan_hoi_json({
+                "success": True,
+                "total": len(LICH_SU_KIEM_THU),
+                "history": LICH_SU_KIEM_THU
+            })
+            return
+
+        # 0.2. API: Lấy danh sách mẫu kiểm thử theo 5 Level (/api/extension/test-samples)
+        if duong_dan == "/api/extension/test-samples":
+            file_gt = os.path.join(thu_muc_goc, "test_dataset", "ground_truth.json")
+            samples = []
+            if os.path.exists(file_gt):
+                try:
+                    with open(file_gt, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                        for fn, item in data.items():
+                            samples.append({
+                                "filename": fn,
+                                "ground_truth": item.get("ground_truth", ""),
+                                "level": item.get("level", 2),
+                                "difficulty": item.get("difficulty", f"Level {item.get('level', 2)}"),
+                                "mo_ta": item.get("mo_ta", ""),
+                                "image_url": f"/test_dataset/{fn}"
+                            })
+                except Exception as e:
+                    print(f"[!] Lỗi đọc ground_truth.json: {e}")
+            self.gui_phan_hoi_json({
+                "success": True,
+                "total": len(samples),
+                "samples": samples
+            })
+            return
+
+        # 0.3. Cung cấp ảnh tĩnh từ thư mục test_dataset
+        if duong_dan.startswith("/test_dataset/"):
+            ten_file = duong_dan.replace("/test_dataset/", "")
+            file_path = os.path.join(thu_muc_goc, "test_dataset", ten_file)
+            if os.path.exists(file_path) and os.path.isfile(file_path):
+                with open(file_path, "rb") as f:
+                    du_lieu_anh = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(du_lieu_anh)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(du_lieu_anh)
+                return
 
         # 1. API: Cung cấp ảnh CAPTCHA (/api/captcha)
         if duong_dan == "/api/captcha":
@@ -125,6 +218,7 @@ class CaptchaLoginHandler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "image/png")
             self.send_header("Content-Length", str(len(du_lieu_anh)))
+            self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
             if la_moi:
                 self.send_header("Set-Cookie", f"session_id={sid}; Path=/; SameSite=Lax")
@@ -173,17 +267,96 @@ class CaptchaLoginHandler(BaseHTTPRequestHandler):
         self.send_error(404, "Duong dan khong ton tai")
 
     def do_POST(self):
-        """Xử lý các yêu cầu POST (OCR tự động, Đăng nhập, Đăng xuất)."""
+        """Xử lý các yêu cầu POST (OCR tự động, Đăng nhập, Đăng xuất, Extension OCR)."""
         duong_dan = self.path.split("?")[0]
         sid, la_moi = lay_hoac_tao_session_id(self.headers)
 
-        # Đọc dữ liệu body gửi lên
+        # Đọc dữ liệu body gửi lên kèm kiểm tra giới hạn kích thước (tối đa 5MB)
         do_dai = int(self.headers.get("Content-Length", 0))
+        if do_dai > 5 * 1024 * 1024:
+            self.gui_phan_hoi_json({
+                "success": False,
+                "error": "Kích thước ảnh vượt quá giới hạn cho phép (tối đa 5MB)!"
+            }, ma_trang_thai=413)
+            return
+
         du_lieu_raw = self.rfile.read(do_dai).decode("utf-8") if do_dai > 0 else "{}"
         try:
             body = json.loads(du_lieu_raw)
         except Exception:
             body = {}
+
+        # ----------------------------------------------------------------------
+        # 0. API CHROME EXTENSION: OCR THEO PHƯƠNG PHÁP & GROUND TRUTH (/api/extension/ocr)
+        # ----------------------------------------------------------------------
+        if duong_dan == "/api/extension/ocr":
+            img_input = body.get("image")
+            preprocessing = body.get("preprocessing", "full")
+            ground_truth = body.get("ground_truth", "")
+            psm = int(body.get("psm", 7))
+
+            # Nếu không truyền ảnh trực tiếp, thử lấy ảnh trong session hiện tại
+            if not img_input:
+                session = SESSIONS.get(sid)
+                if session and session.get("image_bytes"):
+                    img_input = session["image_bytes"]
+                    if not ground_truth:
+                        ground_truth = session.get("captcha_code", "")
+
+            if not img_input:
+                self.gui_phan_hoi_json({
+                    "success": False,
+                    "error": "Không tìm thấy dữ liệu ảnh. Vui lòng chọn ảnh CAPTCHA để nhận diện."
+                }, ma_trang_thai=400)
+                return
+
+            try:
+                res = ocr_utils.giai_ma_cho_extension(
+                    img_input,
+                    phuong_phap=preprocessing,
+                    psm=psm,
+                    ground_truth=ground_truth
+                )
+                if not res.get("success"):
+                    self.gui_phan_hoi_json(res, ma_trang_thai=400)
+                    return
+
+                # Ghi nhận vào lịch sử kiểm thử
+                ban_ghi = {
+                    "id": uuid.uuid4().hex[:8],
+                    "time": time.strftime("%H:%M:%S %d/%m/%Y"),
+                    "recognized_text": res["recognized_text"],
+                    "confidence": res["confidence"],
+                    "processing_time": res["processing_time"],
+                    "preprocessing_method": res["preprocessing_method"],
+                    "preprocessing_key": res["preprocessing_key"],
+                    "ground_truth": res.get("ground_truth", ""),
+                    "is_correct": res.get("is_correct")
+                }
+                LICH_SU_KIEM_THU.insert(0, ban_ghi)
+                if len(LICH_SU_KIEM_THU) > 100:
+                    LICH_SU_KIEM_THU.pop()
+
+                print(f"[*] API Extension OCR: '{res['recognized_text']}' | Conf: {res['confidence']}% | Time: {res['processing_time']}s | Preprocessing: {res['preprocessing_method']}")
+                self.gui_phan_hoi_json(res)
+            except Exception as e:
+                print(f"[!] Lỗi khi xử lý /api/extension/ocr: {e}")
+                self.gui_phan_hoi_json({
+                    "success": False,
+                    "error": f"Lỗi xử lý OCR: {str(e)}"
+                }, ma_trang_thai=500)
+            return
+
+        # ----------------------------------------------------------------------
+        # 0.1 API CHROME EXTENSION: XÓA LỊCH SỬ (/api/extension/history/clear)
+        # ----------------------------------------------------------------------
+        if duong_dan in ["/api/extension/history/clear", "/api/extension/clear-history"]:
+            LICH_SU_KIEM_THU.clear()
+            self.gui_phan_hoi_json({
+                "success": True,
+                "message": "Đã xóa toàn bộ lịch sử kiểm thử."
+            })
+            return
 
         # ----------------------------------------------------------------------
         # 1. API: TỰ ĐỘNG CHẠY OCR NHẬN DIỆN CAPTCHA (/api/ocr-solve)

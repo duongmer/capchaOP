@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPTCHA Developer Assistant</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+  <!-- KHU VỰC 1: HEADER & TRẠNG THÁI KẾT NỐI -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="logo-box">
+        <span class="logo-icon">🔍</span>
+      </div>
+      <div>
+        <h1 class="app-title">CAPTCHA Dev Tool</h1>
+        <p class="app-sub">Assistant v1.0 • Internal Testing</p>
+      </div>
+    </div>
+    <div class="header-badges">
+      <div id="connBadge" class="status-badge checking" title="Trạng thái kết nối máy chủ OCR">
+        <span class="dot"></span>
+        <span id="connStatusText">Đang kiểm tra...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- KHU VỰC 2: WEBSITE NỘI BỘ ĐANG ĐƯỢC CẤP QUYỀN -->
+    <section class="card domain-card">
+      <div class="card-header">
+        <span class="card-icon">🌐</span>
+        <span class="card-label">Website nội bộ được cấp quyền:</span>
+      </div>
+      <div class="domain-info-row">
+        <div class="domain-tag" id="currentDomain">Đang kiểm tra tab...</div>
+        <span id="domainAuthStatus" class="tag-status valid">Hợp lệ</span>
+      </div>
+    </section>
+
+    <!-- TAB ĐIỀU HƯỚNG NGUỒN ẢNH: TRANG WEB HOẶC BỘ DỮ LIỆU TỔNG HỢP (LEVEL 1-5) -->
+    <nav class="mode-tabs">
+      <button type="button" class="tab-btn active" id="tabLiveSite">📸 Lấy từ Web Hiện Tại</button>
+      <button type="button" class="tab-btn" id="tabSynthetic">🧪 Bộ Dữ Liệu Test (L1-L5)</button>
+    </nav>
+
+    <!-- KHU VỰC 3: CHỌN ẢNH TỪ WEB NỘI BỘ -->
+    <section id="panelLiveSite" class="source-panel active">
+      <div class="button-grid">
+        <button id="btnPickFromPage" class="btn btn-primary" title="Rê chuột và nhấp chọn ảnh trực tiếp trên trang web">
+          <span>🎯 Chọn ảnh trên trang</span>
+        </button>
+        <button id="btnAutoDetect" class="btn btn-secondary" title="Tự động phát hiện ảnh CAPTCHA trên form">
+          <span>⚡ Tự động tìm</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- BỘ KIỂM THỬ CAPTCHA TỔNG HỢP 5 LEVEL -->
+    <section id="panelSynthetic" class="source-panel">
+      <div class="form-row">
+        <label for="selectDatasetSample" class="field-label">Chọn mẫu kiểm thử:</label>
+        <select id="selectDatasetSample" class="form-select">
+          <option value="">-- Đang tải danh sách mẫu --</option>
+        </select>
+      </div>
+      <div id="sampleMetaBox" class="sample-meta" style="display: none;">
+        <span id="sampleLevelBadge" class="badge-level">Level 1</span>
+        <span id="sampleDesc" class="sample-desc">Mô tả</span>
+      </div>
+    </section>
+
+    <!-- KHU VỰC 4: XEM TRƯỚC ẢNH & TẢI VỀ -->
+    <section class="card preview-card">
+      <div class="card-header space-between">
+        <div class="flex-align">
+          <span class="card-icon">🖼️</span>
+          <span class="card-label">Ảnh CAPTCHA xem trước:</span>
+        </div>
+        <button id="btnDownloadImg" class="btn-icon" title="Tải ảnh về máy" disabled>
+          💾 Tải ảnh
+        </button>
+      </div>
+      <div id="previewContainer" class="preview-box">
+        <div id="previewPlaceholder" class="preview-empty">
+          <span>Chưa có ảnh nào được chọn. Nhấp "Chọn ảnh trên trang" hoặc chọn từ Bộ Test.</span>
+        </div>
+        <img id="previewImg" class="preview-img" alt="Ảnh CAPTCHA xem trước" style="display: none;">
+      </div>
+      <div id="previewDetails" class="preview-info-line" style="display: none;">
+        <span id="imgDimensions">Kích thước: -- x -- px</span>
+        <span id="imgSourceLabel">Nguồn: Web</span>
+      </div>
+    </section>
+
+    <!-- CẤU HÌNH TIỀN XỬ LÝ (PREPROCESSING OPTIONS) -->
+    <section class="card preprocessing-card">
+      <div class="card-header">
+        <span class="card-icon">⚙️</span>
+        <span class="card-label">Phương pháp tiền xử lý OpenCV:</span>
+      </div>
+      <div class="form-row">
+        <select id="selectPreprocessing" class="form-select">
+          <option value="full">Toàn diện (Bilateral + Otsu + Morphology) [Khuyên dùng]</option>
+          <option value="grayscale">Grayscale (Mức xám cơ bản)</option>
+          <option value="threshold">Fixed Threshold (Ngưỡng cố định 180)</option>
+          <option value="adaptive">Adaptive Threshold (Ngưỡng thích ứng)</option>
+          <option value="denoise">Denoising (Bộ lọc song phương Bilateral)</option>
+          <option value="morphology">Morphological Processing (Phép mở + Lọc liên thông)</option>
+          <option value="clahe">Image Enhancement (Tăng tương phản CLAHE)</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- KHU VỰC 5: NÚT RUN OCR -->
+    <div class="action-row">
+      <button id="btnRunOcr" class="btn btn-run" disabled>
+        <span id="ocrBtnSpinner" class="spinner-small" style="display: none;"></span>
+        <span id="ocrBtnText">🚀 Chạy OCR (Nhận Diện)</span>
+      </button>
+    </div>
+
+    <!-- KHU VỰC 6 & 7: KẾT QUẢ NHẬN DẠNG & THÔNG TIN THỜI GIAN/ĐỘ TIN CẬY -->
+    <section id="resultCard" class="card result-card" style="display: none;">
+      <div class="card-header space-between">
+        <div class="flex-align">
+          <span class="card-icon">✨</span>
+          <span class="card-label">Kết quả nhận diện:</span>
+        </div>
+        <span id="resultMatchBadge" class="match-badge">--</span>
+      </div>
+
+      <div class="result-display-box">
+        <div id="resultText" class="result-text">--</div>
+        <div class="result-actions">
+          <button id="btnCopyResult" class="btn-small" title="Sao chép kết quả vào clipboard">📋 Copy</button>
+          <button id="btnFillInput" class="btn-small btn-fill" title="Tự động điền vào ô input trên website">✍️ Điền vào web</button>
+        </div>
+      </div>
+
+      <!-- THÔNG TIN ĐÁP ÁN CHUẨN (NẾU CÓ) -->
+      <div id="gtRow" class="gt-row" style="display: none;">
+        <span class="gt-title">Đáp án chuẩn (Ground Truth):</span>
+        <strong id="gtText" class="gt-val">--</strong>
+      </div>
+
+      <!-- KHU VỰC 7: THỜI GIAN XỬ LÝ & ĐỘ TIN CẬY -->
+      <div class="metrics-grid">
+        <div class="metric-item">
+          <span class="metric-label">⏱️ Thời gian:</span>
+          <span id="metricTime" class="metric-val">-- ms</span>
+        </div>
+        <div class="metric-item">
+          <span class="metric-label">📊 Độ tin cậy:</span>
+          <span id="metricConf" class="metric-val">-- %</span>
+        </div>
+        <div class="metric-item full-span">
+          <span class="metric-label">🔧 Tiền xử lý:</span>
+          <span id="metricMethod" class="metric-val">--</span>
+        </div>
+      </div>
+
+      <!-- XEM TRƯỚC ẢNH ĐƯỢC ĐƯA VÀO OCR -->
+      <div id="processedPreviewBox" class="processed-box" style="display: none;">
+        <div class="preview-mini-title">Ảnh sau tiền xử lý (Input Tesseract):</div>
+        <img id="processedImg" class="processed-img" alt="Processed">
+      </div>
+    </section>
+
+    <!-- KHU VỰC 8 & 9: LỊCH SỬ KIỂM THỬ & NÚT XÓA / XUẤT CSV -->
+    <section class="card history-card">
+      <div class="card-header space-between">
+        <div class="flex-align">
+          <span class="card-icon">📜</span>
+          <span class="card-label">Lịch sử kiểm thử (<span id="historyCount">0</span>):</span>
+        </div>
+        <div class="history-btns">
+          <button id="btnExportCsv" class="btn-tiny" title="Xuất kết quả kiểm thử sang file CSV">📥 Xuất CSV</button>
+          <button id="btnClearHistory" class="btn-tiny btn-danger" title="Xóa toàn bộ lịch sử">🗑️ Xóa</button>
+        </div>
+      </div>
+
+      <div class="history-table-wrapper">
+        <table id="historyTable" class="history-table">
+          <thead>
+            <tr>
+              <th>Ảnh</th>
+              <th>OCR</th>
+              <th>Chuẩn</th>
+              <th>Tin cậy</th>
+              <th>Thời gian</th>
+              <th>Đúng/Sai</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr class="empty-row">
+              <td colspan="6">Chưa có lượt kiểm thử nào.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- KHU VỰC 10: CÀI ĐẶT BACKEND URL -->
+    <section class="card settings-card">
+      <details id="settingsAccordion">
+        <summary class="settings-summary">
+          <span class="card-icon">🛠️</span>
+          <span class="card-label">Cài đặt Backend OCR API</span>
+          <span class="arrow">▾</span>
+        </summary>
+        <div class="settings-body">
+          <div class="form-row">
+            <label for="inputBackendUrl" class="field-label">Địa chỉ Backend Server:</label>
+            <div class="input-with-button">
+              <input type="text" id="inputBackendUrl" class="form-input" value="http://localhost:8000" placeholder="http://localhost:8000">
+              <button id="btnSaveBackend" class="btn btn-secondary">Lưu</button>
+            </div>
+          </div>
+          <div class="form-row">
+            <button id="btnTestConn" class="btn btn-tiny-outline">🔌 Kiểm tra kết nối Backend</button>
+            <span id="settingsStatusMsg" class="status-msg"></span>
+          </div>
+          <div class="security-note">
+            🛡️ <strong>Chính sách bảo mật:</strong> Extension chỉ gửi ảnh kiểm thử lên backend OCR nội bộ. Tuyệt đối không đọc hoặc chia sẻ cookie, session hay mật khẩu.
+          </div>
+        </div>
+      </details>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <span>CAPTCHA Developer Tool • OpenCV & Tesseract</span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

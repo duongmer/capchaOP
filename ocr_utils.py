@@ -46,18 +46,25 @@ thiet_lap_tesseract()
 # BƯỚC 1: ĐỌC ẢNH CAPTCHA
 def doc_anh(nguon_anh):
     """
-    Bước 1: Đọc ảnh CAPTCHA từ đường dẫn file trên ổ đĩa hoặc từ mảng bytes (Selenium).
+    Bước 1: Đọc ảnh CAPTCHA từ đường dẫn file trên ổ đĩa, mảng bytes (Selenium),
+    chuỗi Base64 hoặc mảng NumPy có sẵn.
     Đầu vào:
-        nguon_anh: Có thể là đường dẫn chuỗi (str) hoặc dữ liệu nhị phân (bytes).
+        nguon_anh: Có thể là đường dẫn chuỗi (str), Base64 (str), bytes, hoặc np.ndarray.
     Xử lý:
+        - Nếu là np.ndarray: Giữ nguyên ảnh.
         - Nếu là bytes: Dùng np.frombuffer và cv2.imdecode để giải mã.
-        - Nếu là chuỗi: Dùng cv2.imread để nạp ảnh từ đường dẫn.
+        - Nếu là chuỗi Base64: Giải mã Base64 thành byte rồi dùng cv2.imdecode.
+        - Nếu là đường dẫn chuỗi: Dùng cv2.imread để nạp ảnh từ đường dẫn.
     Đầu ra:
         Ảnh màu dạng mảng NumPy (BGR), hoặc None nếu có lỗi.
     """
     if nguon_anh is None:
         print("[LỖI] Nguồn ảnh đầu vào bị rỗng (None).")
         return None
+
+    # Trường hợp 0: Đã là mảng NumPy
+    if isinstance(nguon_anh, np.ndarray):
+        return nguon_anh
 
     # Trường hợp 1: Dữ liệu bytes chụp từ trình duyệt Selenium
     if isinstance(nguon_anh, bytes):
@@ -67,8 +74,33 @@ def doc_anh(nguon_anh):
             print("[LỖI] Không thể giải mã mảng bytes thành ảnh.")
         return anh
 
-    # Trường hợp 2: Đường dẫn file trên máy tính
+    # Trường hợp 2: Chuỗi ký tự (Đường dẫn file hoặc Base64 Data URL)
     if isinstance(nguon_anh, str):
+        # Nếu là Base64 Data URL (data:image/...;base64,...)
+        if "base64," in nguon_anh:
+            try:
+                import base64
+                du_lieu_base64 = nguon_anh.split("base64,")[1]
+                mang_byte = np.frombuffer(base64.b64decode(du_lieu_base64), dtype=np.uint8)
+                anh = cv2.imdecode(mang_byte, cv2.IMREAD_COLOR)
+                if anh is not None:
+                    return anh
+            except Exception as e:
+                print(f"[LỖI] Không thể giải mã Base64 Data URL: {e}")
+                return None
+
+        # Nếu là chuỗi Base64 thuần không có header
+        if len(nguon_anh) > 200 and not os.path.exists(nguon_anh):
+            try:
+                import base64
+                mang_byte = np.frombuffer(base64.b64decode(nguon_anh), dtype=np.uint8)
+                anh = cv2.imdecode(mang_byte, cv2.IMREAD_COLOR)
+                if anh is not None:
+                    return anh
+            except Exception:
+                pass
+
+        # Nếu là file path trên máy tính
         if not os.path.exists(nguon_anh):
             print(f"[LỖI] Không tìm thấy file ảnh tại đường dẫn: {nguon_anh}")
             return None
@@ -451,3 +483,183 @@ def giai_ma_captcha_toan_dien(nguon_anh, psm_chinh=7, chi_chu_hoa_va_so=False, d
     }
 
     return ket_qua_cuoi, tu_dien_anh_cac_buoc
+
+
+# ==============================================================================
+# HỖ TRỢ CHROME EXTENSION: TÙY CHỌN TIỀN XỬ LÝ & ĐỘ TIN CẬY OCR
+# ==============================================================================
+def nhan_dien_kem_do_tin_cay(anh_ocr, psm=7, chi_chu_hoa_va_so=False):
+    """
+    Nhận diện ký tự và trích xuất độ tin cậy trung bình (Confidence Score 0-100%) từ Tesseract.
+    """
+    if anh_ocr is None:
+        return "", 0.0
+
+    if chi_chu_hoa_va_so:
+        whitelist = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    else:
+        whitelist = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+
+    cau_hinh = f"--psm {psm} -c tessedit_char_whitelist={whitelist}"
+
+    try:
+        # 1. Nhận diện chuỗi ký tự theo whitelist và PSM yêu cầu
+        chuoi_raw = pytesseract.image_to_string(anh_ocr, config=cau_hinh)
+        chuoi_sach = chuoi_raw.strip().replace(" ", "").replace("\n", "").replace("\r", "")
+        chuoi_sach = "".join([k for k in chuoi_sach if k in whitelist])
+
+        # 2. Trích xuất độ tin cậy từ Tesseract data
+        data = pytesseract.image_to_data(anh_ocr, config=f"--psm {psm}", output_type=pytesseract.Output.DICT)
+        cac_diem = [float(c) for c in data.get("conf", []) if c is not None and float(c) > 0]
+
+        # Nếu không có điểm hợp lệ, thử lấy từ chế độ mặc định không ép PSM
+        if not cac_diem:
+            data_def = pytesseract.image_to_data(anh_ocr, output_type=pytesseract.Output.DICT)
+            cac_diem = [float(c) for c in data_def.get("conf", []) if c is not None and float(c) > 0]
+
+        if cac_diem:
+            do_tin_cay_tb = round(float(np.mean(cac_diem)), 1)
+        elif chuoi_sach:
+            do_tin_cay_tb = 75.0
+        else:
+            do_tin_cay_tb = 0.0
+
+        return chuoi_sach, do_tin_cay_tb
+    except Exception as e:
+        print(f"[LỖI TESSERACT OCR VỚI CONFIDENCE] {e}")
+        return "", 0.0
+
+
+def chuyen_anh_sang_base64(anh_np):
+    """Chuyển mảng OpenCV NumPy thành chuỗi Data URL Base64 để hiển thị trên Extension."""
+    if anh_np is None:
+        return ""
+    try:
+        import base64
+        thanh_cong, buffer = cv2.imencode(".png", anh_np)
+        if not thanh_cong:
+            return ""
+        base64_str = base64.b64encode(buffer).decode("utf-8")
+        return f"data:image/png;base64,{base64_str}"
+    except Exception:
+        return ""
+
+
+def tien_xu_ly_tuy_chon(nguon_anh, phuong_phap="full"):
+    """
+    Tiền xử lý ảnh theo phương pháp người dùng lựa chọn:
+    - 'full': Toàn diện 8 bước (Resize, Bilateral Filter, CLAHE, Otsu, Lọc viền, Morph Open, Padding)
+    - 'grayscale': Ảnh mức xám chuẩn
+    - 'threshold': Nhị phân hóa cố định (Fixed Threshold 180)
+    - 'adaptive': Ngưỡng thích ứng (Adaptive Gaussian Threshold)
+    - 'denoise': Khử nhiễu Bilateral + Otsu
+    - 'morphology': Otsu + Phép mở hình thái học (Morphological Open)
+    - 'clahe': Tăng tương phản cục bộ CLAHE + Otsu
+    Đầu ra:
+        (anh_ocr, anh_goc, ten_phuong_phap)
+    """
+    anh_goc = doc_anh(nguon_anh)
+    if anh_goc is None:
+        return None, None, "Không hợp lệ"
+
+    anh_xam = chuyen_grayscale(anh_goc)
+    anh_phong_to = phong_to_anh(anh_xam, chieu_cao_toi_thieu=70, he_so_phong_to=1.5)
+
+    if phuong_phap == "grayscale":
+        # Grayscale đơn thuần + lề an toàn
+        anh_ocr = cv2.copyMakeBorder(anh_phong_to, 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=255)
+        return anh_ocr, anh_goc, "Grayscale (Mức xám)"
+
+    elif phuong_phap == "threshold":
+        # Ngưỡng cố định 180
+        _, anh_bin = cv2.threshold(anh_phong_to, 180, 255, cv2.THRESH_BINARY_INV)
+        anh_ocr = chuan_bi_anh_cho_ocr(anh_bin, padding=20)
+        return anh_ocr, anh_goc, "Threshold (Ngưỡng cố định 180)"
+
+    elif phuong_phap == "adaptive":
+        # Ngưỡng thích ứng
+        anh_bin = cv2.adaptiveThreshold(
+            anh_phong_to, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 11, 2
+        )
+        anh_ocr = chuan_bi_anh_cho_ocr(anh_bin, padding=20)
+        return anh_ocr, anh_goc, "Adaptive Threshold (Ngưỡng thích ứng)"
+
+    elif phuong_phap == "denoise":
+        # Khử nhiễu Bilateral + Otsu
+        anh_loc = khu_nhieu(anh_phong_to, phuong_phap="bilateral")
+        anh_bin = nhi_phan_hoa(anh_loc, phuong_phap="otsu")
+        anh_ocr = chuan_bi_anh_cho_ocr(anh_bin, padding=20)
+        return anh_ocr, anh_goc, "Denoising (Bilateral Filter + Otsu)"
+
+    elif phuong_phap == "morphology":
+        # Otsu + Xử lý hình thái học cắt râu và chấm nhỏ
+        anh_bin = nhi_phan_hoa(anh_phong_to, phuong_phap="otsu")
+        anh_sach = xu_ly_nhieu_nen_va_duong_ke(anh_bin)
+        anh_ocr = chuan_bi_anh_cho_ocr(anh_sach, padding=20)
+        return anh_ocr, anh_goc, "Morphological Processing (Phép mở + Lọc liên thông)"
+
+    elif phuong_phap == "clahe":
+        # Tăng tương phản CLAHE + Otsu
+        clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8))
+        anh_tuong_phan = clahe.apply(anh_phong_to)
+        anh_bin = nhi_phan_hoa(anh_tuong_phan, phuong_phap="otsu")
+        anh_ocr = chuan_bi_anh_cho_ocr(anh_bin, padding=20)
+        return anh_ocr, anh_goc, "Image Enhancement (CLAHE + Otsu)"
+
+    else:
+        # Mặc định: Pipeline toàn diện 8 bước
+        anh_loc = khu_nhieu(anh_phong_to, phuong_phap="bilateral")
+        anh_tuong_phan = tang_do_tuong_phan(anh_loc)
+        anh_bin = nhi_phan_hoa(anh_tuong_phan, phuong_phap="otsu")
+        anh_sach = xu_ly_nhieu_nen_va_duong_ke(anh_bin)
+        anh_ocr = chuan_bi_anh_cho_ocr(anh_sach, padding=20)
+        return anh_ocr, anh_goc, "Full Pipeline (Toàn diện: Bilateral + Otsu + Morphology)"
+
+
+def giai_ma_cho_extension(nguon_anh, phuong_phap="full", psm=7, ground_truth=None):
+    """
+    Hàm chuẩn hóa phục vụ Extension API:
+    - Đo thời gian xử lý chính xác (seconds).
+    - Tiền xử lý theo lựa chọn.
+    - OCR và đo độ tin cậy.
+    - So sánh với Ground Truth nếu có.
+    - Tạo ảnh xem trước Base64.
+    """
+    import time
+    t_start = time.perf_counter()
+
+    anh_ocr, anh_goc, ten_phuong_phap = tien_xu_ly_tuy_chon(nguon_anh, phuong_phap=phuong_phap)
+    if anh_ocr is None:
+        return {
+            "success": False,
+            "error": "Không thể xử lý hoặc đọc nội dung ảnh.",
+            "processing_time": 0.0
+        }
+
+    # Chạy OCR kèm độ tin cậy
+    ket_qua, do_tin_cay = nhan_dien_kem_do_tin_cay(anh_ocr, psm=psm)
+    if len(ket_qua) < 3 and psm == 7:
+        ket_qua_8, do_tin_cay_8 = nhan_dien_kem_do_tin_cay(anh_ocr, psm=8)
+        if len(ket_qua_8) > len(ket_qua):
+            ket_qua = ket_qua_8
+            do_tin_cay = do_tin_cay_8
+
+    processing_time = round(time.perf_counter() - t_start, 3)
+
+    # So sánh với Ground Truth
+    is_correct = None
+    if ground_truth is not None and str(ground_truth).strip() != "":
+        gt_clean = str(ground_truth).strip()
+        is_correct = (ket_qua.lower() == gt_clean.lower())
+
+    return {
+        "success": True,
+        "recognized_text": ket_qua,
+        "confidence": do_tin_cay,
+        "processing_time": processing_time,
+        "preprocessing_method": ten_phuong_phap,
+        "preprocessing_key": phuong_phap,
+        "ground_truth": ground_truth or "",
+        "is_correct": is_correct,
+        "preview_processed": chuyen_anh_sang_base64(anh_ocr)
+    }
