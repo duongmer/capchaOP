@@ -141,5 +141,97 @@ def danh_gia_toan_bo_he_thong():
     print("=" * 80)
 
 
+def danh_gia_bo_anh_thuc_te(loc_nhom=None):
+    """
+    Đánh giá độ chính xác OCR trên bộ ảnh CAPTCHA thực tế (40 ảnh tách từ contact sheet).
+    Hỗ trợ lọc theo nhóm (1, 2, 3) hoặc đánh giá toàn bộ và so sánh từng nhóm.
+    """
+    thu_muc_goc = os.path.dirname(os.path.abspath(__file__))
+    file_nhan = os.path.join(thu_muc_goc, "test_dataset", "labels", "labels.json")
+
+    if not os.path.exists(file_nhan):
+        print(f"[!] Lỗi: Không tìm thấy file nhãn {file_nhan}")
+        return
+
+    with open(file_nhan, "r", encoding="utf-8") as f:
+        du_lieu = json.load(f)
+
+    if loc_nhom is not None:
+        du_lieu = {k: v for k, v in du_lieu.items() if v.get("group_id") == loc_nhom}
+
+    print("\n" + "=" * 90)
+    tieude = f"ĐÁNH GIÁ BỘ ẢNH CAPTCHA THỰC TẾ (NHÓM {loc_nhom})" if loc_nhom else "ĐÁNH GIÁ BỘ ẢNH CAPTCHA THỰC TẾ (3 NHÓM ĐỘ KHÓ)"
+    print(f"{tieude:^90}")
+    print("=" * 90)
+    print(f"{'FILE':<10} | {'NHÓM':<8} | {'ĐÁP ÁN':<12} | {'DỰ ĐOÁN OCR':<12} | {'THỜI GIAN':<10} | {'KẾT QUẢ':<12} | {'GHI CHÚ'}")
+    print("-" * 90)
+
+    thong_ke_nhom = {
+        1: {"ten": "Nhóm 1 – Có lưới", "tong": 0, "dung": 0, "tg": 0.0},
+        2: {"ten": "Nhóm 2 – Chữ biến dạng", "tong": 0, "dung": 0, "tg": 0.0},
+        3: {"ten": "Nhóm 3 – Nhiễu phức tạp", "tong": 0, "dung": 0, "tg": 0.0}
+    }
+
+    tong_anh = 0
+    tong_dung = 0
+    tong_tg = 0.0
+
+    for ten_file, item in du_lieu.items():
+        gid = item.get("group_id", 1)
+        gt = item.get("ground_truth", "")
+        rel_path = item.get("path", f"test_dataset/captcha_cropped/{ten_file}")
+        full_path = os.path.join(thu_muc_goc, rel_path)
+
+        if not os.path.exists(full_path):
+            continue
+
+        t0 = time.time()
+        du_doan, _ = ocr_utils.giai_ma_captcha_toan_dien(full_path)
+        tg = time.time() - t0
+
+        tong_anh += 1
+        tong_tg += tg
+        thong_ke_nhom[gid]["tong"] += 1
+        thong_ke_nhom[gid]["tg"] += tg
+
+        # Kiểm tra đúng/sai (không phân biệt hoa thường)
+        la_dung = (du_doan.strip().lower() == gt.strip().lower())
+        if la_dung:
+            tong_dung += 1
+            thong_ke_nhom[gid]["dung"] += 1
+            ket_qua = "[CHÍNH XÁC]"
+        else:
+            ket_qua = "[SAI LỆCH]"
+
+        status_note = item.get("label_status", "")
+        ghi_chu = f"({status_note})" if status_note == "needs_review" else ""
+
+        print(f"{ten_file:<10} | Nhom {gid:<3} | {gt:<12} | {du_doan:<12} | {tg * 1000:6.1f} ms  | {ket_qua:<12} | {ghi_chu}")
+
+    print("=" * 90)
+    print("                      TỔNG KẾT THEO TỪNG NHÓM ĐỘ KHÓ                           ")
+    print("=" * 90)
+    for gid in sorted(thong_ke_nhom.keys()):
+        inf = thong_ke_nhom[gid]
+        if inf["tong"] > 0:
+            tl = (inf["dung"] / inf["tong"]) * 100.0
+            avg_t = (inf["tg"] / inf["tong"]) * 1000.0
+            print(f" * {inf['ten']:<28}: {inf['dung']:>2}/{inf['tong']:<2} đúng ({tl:5.1f}%) | Thời gian TB: {avg_t:5.1f} ms")
+    print("-" * 90)
+    if tong_anh > 0:
+        tl_tong = (tong_dung / tong_anh) * 100.0
+        avg_tong = (tong_tg / tong_anh) * 1000.0
+        print(f" * TOÀN BỘ DATASET ({tong_anh} ảnh)      : {tong_dung:>2}/{tong_anh:<2} đúng ({tl_tong:5.1f}%) | Thời gian TB: {avg_tong:5.1f} ms")
+    print("=" * 90)
+
+
 if __name__ == "__main__":
-    danh_gia_toan_bo_he_thong()
+    if len(sys.argv) > 1 and sys.argv[1] in ["thuc_te", "nhom", "real"]:
+        nhom = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else None
+        danh_gia_bo_anh_thuc_te(nhom)
+    else:
+        thu_muc_test = "test_dataset"
+        if os.path.exists(os.path.join(thu_muc_test, "ground_truth.json")):
+            danh_gia_toan_bo_he_thong()
+        print("\n" + "#" * 90)
+        danh_gia_bo_anh_thuc_te()

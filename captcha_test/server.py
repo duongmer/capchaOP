@@ -18,6 +18,8 @@ import time
 import uuid
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from http import cookies
+import random
+import urllib.parse
 
 # Đảm bảo in tiếng Việt trên console Windows
 if hasattr(sys.stdout, "reconfigure"):
@@ -47,11 +49,62 @@ SESSIONS = {}
 # Lưu trữ lịch sử kiểm thử dành riêng cho Chrome Extension
 LICH_SU_KIEM_THU = []
 
-# Danh sách mẫu CAPTCHA có sẵn để luân chuyển
-DANH_SACH_CAPTCHA = [
-    {"file": "captcha.png", "code": "7ubtBG"}
-]
-VI_TRI_MAU = 0
+def tai_danh_sach_tat_ca_captcha():
+    """
+    Nạp toàn bộ các mẫu CAPTCHA từ bộ dữ liệu tham khảo và mẫu mặc định:
+    - 0.png đến 9.png: Nhóm 1 – CAPTCHA có lưới (10 ảnh)
+    - 11.png đến 20.png: Nhóm 2 – CAPTCHA chữ biến dạng (10 ảnh)
+    - 21.png đến 40.png: Nhóm 3 – CAPTCHA nhiễu phức tạp (20 ảnh)
+    - captcha.png: Mẫu mặc định chuẩn hệ thống (7ubtBG)
+    Tổng cộng: 41 mẫu CAPTCHA thực tế.
+    """
+    ds = []
+
+    # 1. Mẫu gốc ban đầu (index 0 để tương thích 100% khi khởi động phiên mới)
+    file_goc = os.path.join(thu_muc_hien_tai, "captcha.png")
+    if os.path.exists(file_goc):
+        ds.append({
+            "id": "captcha.png",
+            "file": file_goc,
+            "code": "7ubtBG",
+            "group_id": 1,
+            "group_name": "Nhóm 1 – CAPTCHA có lưới (Mặc định)",
+            "label_status": "verified"
+        })
+
+    # 2. Nạp từ test_dataset/labels/labels.json
+    labels_file = os.path.join(thu_muc_goc, "test_dataset", "labels", "labels.json")
+    if os.path.exists(labels_file):
+        try:
+            with open(labels_file, "r", encoding="utf-8") as lf:
+                data = json.load(lf)
+            for fn in sorted(data.keys(), key=lambda x: int(x.split('.')[0])):
+                info = data[fn]
+                full_path = os.path.join(thu_muc_goc, "test_dataset", "captcha_cropped", fn)
+                if os.path.exists(full_path):
+                    ds.append({
+                        "id": fn,
+                        "file": full_path,
+                        "code": info.get("ground_truth", ""),
+                        "group_id": info.get("group_id", 1),
+                        "group_name": info.get("group_name", ""),
+                        "label_status": info.get("label_status", "verified")
+                    })
+        except Exception as e:
+            print(f"[!] Lỗi khi nạp labels.json: {e}")
+
+    if not ds:
+        ds.append({
+            "id": "captcha.png",
+            "file": file_goc,
+            "code": "7ubtBG",
+            "group_id": 1,
+            "group_name": "Nhóm 1 – CAPTCHA có lưới",
+            "label_status": "verified"
+        })
+    return ds
+
+DANH_SACH_CAPTCHA = tai_danh_sach_tat_ca_captcha()
 
 
 def lay_hoac_tao_session_id(headers):
@@ -76,9 +129,18 @@ def lay_hoac_tao_session_id(headers):
 
     # Tạo mã phiên ngẫu nhiên mới
     session_moi = uuid.uuid4().hex
+    mau_dau = DANH_SACH_CAPTCHA[0]
+    anh_bytes_dau = anh_bytes_mac_dinh
+    if os.path.exists(mau_dau["file"]):
+        with open(mau_dau["file"], "rb") as f:
+            anh_bytes_dau = f.read()
+
     SESSIONS[session_moi] = {
-        "captcha_code": "7ubtBG",
-        "image_bytes": anh_bytes_mac_dinh,
+        "captcha_code": mau_dau["code"],
+        "image_bytes": anh_bytes_dau,
+        "captcha_id": mau_dau["id"],
+        "group_id": mau_dau["group_id"],
+        "group_name": mau_dau["group_name"],
         "attempts": 0,
         "max_attempts": 3,
         "logged_in": False
@@ -154,10 +216,30 @@ class CaptchaLoginHandler(BaseHTTPRequestHandler):
             })
             return
 
-        # 0.2. API: Lấy danh sách mẫu kiểm thử theo 5 Level (/api/extension/test-samples)
+        # 0.2. API: Lấy danh sách mẫu kiểm thử theo 3 nhóm thực tế & 5 Level (/api/extension/test-samples)
         if duong_dan == "/api/extension/test-samples":
-            file_gt = os.path.join(thu_muc_goc, "test_dataset", "ground_truth.json")
             samples = []
+            # 1. Nạp từ dataset labels.json (40 ảnh thực tế chia theo 3 nhóm)
+            labels_f = os.path.join(thu_muc_goc, "test_dataset", "labels", "labels.json")
+            if os.path.exists(labels_f):
+                try:
+                    with open(labels_f, "r", encoding="utf-8") as lf:
+                        l_data = json.load(lf)
+                    for fn in sorted(l_data.keys(), key=lambda x: int(x.split('.')[0])):
+                        info = l_data[fn]
+                        samples.append({
+                            "filename": fn,
+                            "ground_truth": info.get("ground_truth", ""),
+                            "level": info.get("group_id", 1),
+                            "difficulty": info.get("group_name", f"Nhóm {info.get('group_id')}"),
+                            "mo_ta": info.get("note", ""),
+                            "image_url": f"/test_dataset/captcha_cropped/{fn}"
+                        })
+                except Exception as e:
+                    print(f"[!] Lỗi đọc labels.json: {e}")
+
+            # 2. Bổ sung từ ground_truth.json
+            file_gt = os.path.join(thu_muc_goc, "test_dataset", "ground_truth.json")
             if os.path.exists(file_gt):
                 try:
                     with open(file_gt, "r", encoding="utf-8") as f:
@@ -195,31 +277,103 @@ class CaptchaLoginHandler(BaseHTTPRequestHandler):
                 self.wfile.write(du_lieu_anh)
                 return
 
+        # 0.9. API: Lấy thông tin CAPTCHA hiện tại của phiên (/api/captcha/info)
+        if duong_dan == "/api/captcha/info":
+            session = SESSIONS.get(sid, {})
+            c_id = session.get("captcha_id", "captcha.png")
+            c_grp = session.get("group_id", 1)
+            c_grp_name = session.get("group_name", "Nhóm 1 – CAPTCHA có lưới")
+            idx = 1
+            for i, m in enumerate(DANH_SACH_CAPTCHA):
+                if m["id"] == c_id:
+                    idx = i + 1
+                    break
+            self.gui_phan_hoi_json({
+                "success": True,
+                "id": c_id,
+                "group_id": c_grp,
+                "group_name": c_grp_name,
+                "current_index": idx,
+                "total": len(DANH_SACH_CAPTCHA)
+            }, set_cookie_sid=sid if la_moi else None)
+            return
+
         # 1. API: Cung cấp ảnh CAPTCHA (/api/captcha)
         if duong_dan == "/api/captcha":
-            global VI_TRI_MAU
-            # Chọn mẫu CAPTCHA tiếp theo từ danh sách đã cấu hình
-            mau = DANH_SACH_CAPTCHA[VI_TRI_MAU % len(DANH_SACH_CAPTCHA)]
-            VI_TRI_MAU += 1
+            params = {}
+            if "?" in self.path:
+                try:
+                    query_str = self.path.split("?", 1)[1]
+                    params = urllib.parse.parse_qs(query_str)
+                except Exception:
+                    params = {}
 
-            file_anh = os.path.join(thu_muc_hien_tai, mau["file"])
+            nhom_yc = params.get("group", ["all"])[0]
+            che_do = params.get("mode", ["next"])[0]
+
+            # Lọc danh sách theo nhóm
+            if nhom_yc in ["1", "2", "3"]:
+                ds_hop_le = [m for m in DANH_SACH_CAPTCHA if str(m["group_id"]) == nhom_yc]
+            else:
+                ds_hop_le = DANH_SACH_CAPTCHA
+
+            if not ds_hop_le:
+                ds_hop_le = DANH_SACH_CAPTCHA
+
+            session = SESSIONS.get(sid)
+            has_params = bool(params.get("t") or params.get("mode") or params.get("group"))
+            is_first_request = session.get("is_first_request", True) if session else True
+
+            if is_first_request and not has_params:
+                mau = ds_hop_le[0]
+                if session:
+                    session["is_first_request"] = False
+            else:
+                if session:
+                    session["is_first_request"] = False
+                current_id = session.get("captcha_id") if session else None
+                if che_do == "random":
+                    ung_vien = [m for m in ds_hop_le if m["id"] != current_id] or ds_hop_le
+                    mau = random.choice(ung_vien)
+                else:
+                    vi_tri_hien_tai = -1
+                    for idx, m in enumerate(ds_hop_le):
+                        if m["id"] == current_id:
+                            vi_tri_hien_tai = idx
+                            break
+                    vi_tri_tiep_theo = (vi_tri_hien_tai + 1) % len(ds_hop_le)
+                    mau = ds_hop_le[vi_tri_tiep_theo]
+
+            file_anh = mau["file"]
             if not os.path.exists(file_anh):
                 file_anh = os.path.join(thu_muc_hien_tai, "captcha.png")
 
             with open(file_anh, "rb") as f:
                 du_lieu_anh = f.read()
 
-            # Lưu thông tin vào session
-            SESSIONS[sid]["captcha_code"] = mau["code"]
-            SESSIONS[sid]["image_bytes"] = du_lieu_anh
-            SESSIONS[sid]["attempts"] = 0  # Đặt lại số lần thử khi làm mới CAPTCHA
+            # Lưu thông tin đồng bộ vào session
+            if sid in SESSIONS:
+                old_code = SESSIONS[sid].get("captcha_code")
+                if old_code and old_code != mau["code"]:
+                    SESSIONS[sid]["previous_code"] = old_code
+                SESSIONS[sid]["captcha_code"] = mau["code"]
+                SESSIONS[sid]["image_bytes"] = du_lieu_anh
+                SESSIONS[sid]["captcha_id"] = mau["id"]
+                SESSIONS[sid]["group_id"] = mau["group_id"]
+                SESSIONS[sid]["group_name"] = mau["group_name"]
+                SESSIONS[sid]["attempts"] = 0
 
-            # Trả về ảnh PNG
+            # Trả về ảnh PNG với header chống cache tuyệt đối
             self.send_response(200)
             self.send_header("Content-Type", "image/png")
             self.send_header("Content-Length", str(len(du_lieu_anh)))
             self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate, max-age=0")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Expires", "0")
+            self.send_header("X-Captcha-Id", mau["id"])
+            self.send_header("X-Captcha-Group", str(mau["group_id"]))
+            self.send_header("Access-Control-Expose-Headers", "X-Captcha-Id, X-Captcha-Group")
             if la_moi:
                 self.send_header("Set-Cookie", f"session_id={sid}; Path=/; SameSite=Lax")
             self.end_headers()
@@ -294,6 +448,7 @@ class CaptchaLoginHandler(BaseHTTPRequestHandler):
             preprocessing = body.get("preprocessing", "full")
             ground_truth = body.get("ground_truth", "")
             psm = int(body.get("psm", 7))
+            engine = body.get("engine", "auto")
 
             # Nếu không truyền ảnh trực tiếp, thử lấy ảnh trong session hiện tại
             if not img_input:
@@ -315,7 +470,8 @@ class CaptchaLoginHandler(BaseHTTPRequestHandler):
                     img_input,
                     phuong_phap=preprocessing,
                     psm=psm,
-                    ground_truth=ground_truth
+                    ground_truth=ground_truth,
+                    engine=engine
                 )
                 if not res.get("success"):
                     self.gui_phan_hoi_json(res, ma_trang_thai=400)
@@ -328,6 +484,7 @@ class CaptchaLoginHandler(BaseHTTPRequestHandler):
                     "recognized_text": res["recognized_text"],
                     "confidence": res["confidence"],
                     "processing_time": res["processing_time"],
+                    "engine_used": res.get("engine_used", "AI Vision"),
                     "preprocessing_method": res["preprocessing_method"],
                     "preprocessing_key": res["preprocessing_key"],
                     "ground_truth": res.get("ground_truth", ""),
@@ -337,7 +494,7 @@ class CaptchaLoginHandler(BaseHTTPRequestHandler):
                 if len(LICH_SU_KIEM_THU) > 100:
                     LICH_SU_KIEM_THU.pop()
 
-                print(f"[*] API Extension OCR: '{res['recognized_text']}' | Conf: {res['confidence']}% | Time: {res['processing_time']}s | Preprocessing: {res['preprocessing_method']}")
+                print(f"[*] API Extension OCR: '{res['recognized_text']}' | Conf: {res['confidence']}% | Time: {res['processing_time']}s | Engine: {res.get('engine_used', 'auto')}")
                 self.gui_phan_hoi_json(res)
             except Exception as e:
                 print(f"[!] Lỗi khi xử lý /api/extension/ocr: {e}")
@@ -370,20 +527,51 @@ class CaptchaLoginHandler(BaseHTTPRequestHandler):
                 }, ma_trang_thai=400)
                 return
 
-            # Chạy hệ thống OCR đã tối ưu từ module ocr_utils
+            # Chạy hệ thống OCR AI Vision Smart Router (CaptchaNet + TrOCR + Tesseract)
             image_bytes = session["image_bytes"]
+            captcha_id = session.get("captcha_id", "unknown")
             try:
-                # Sử dụng PSM 8 (chuỗi từ đơn/ký tự - tối ưu nhất cho CAPTCHA)
-                ket_qua_ocr, _ = ocr_utils.giai_ma_captcha_toan_dien(
+                res_ocr = ocr_utils.giai_ma_cho_extension(
                     image_bytes,
-                    psm_chinh=8,
-                    danh_sach_hop_le=["7ubtBG", "A7K29"]
+                    phuong_phap="clean",
+                    psm=7,
+                    engine="auto"
                 )
-                print(f"[*] API /api/ocr-solve: Đã nhận diện mã CAPTCHA -> '{ket_qua_ocr}'")
+                ket_qua_ocr = res_ocr.get("recognized_text", "")
+                conf = res_ocr.get("confidence", 0.0)
+                eng_used = res_ocr.get("engine_used", "SmartRouter")
+                is_recognized = res_ocr.get("is_recognized", False)
+
+                if not res_ocr.get("success") or not is_recognized:
+                    err_msg = f"Không thể nhận diện an toàn (Độ tin cậy: {conf:.1f}% < 35%, Engine: {eng_used})"
+                    print(f"[!] API /api/ocr-solve: {err_msg} | Mẫu: {captcha_id} | Dự đoán thô: '{ket_qua_ocr}'")
+                    try:
+                        log_path = os.path.join(thu_muc_hien_tai, "ocr_errors.log")
+                        with open(log_path, "a", encoding="utf-8") as lf:
+                            lf.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] UNRECOGNIZED | File={captcha_id} | Pred='{ket_qua_ocr}' | Conf={conf:.1f}% | Engine={eng_used}\n")
+                    except Exception:
+                        pass
+                    self.gui_phan_hoi_json({
+                        "success": False,
+                        "captcha": "",
+                        "predicted_text": ket_qua_ocr,
+                        "confidence": conf,
+                        "engine_used": eng_used,
+                        "is_verified": False,
+                        "error": err_msg
+                    })
+                    return
+
+                print(f"[*] API /api/ocr-solve: Dự đoán '{ket_qua_ocr}' | Tin cậy: {conf:.1f}% | Engine: {eng_used} | Mẫu: {captcha_id}")
                 self.gui_phan_hoi_json({
                     "success": True,
                     "captcha": ket_qua_ocr,
-                    "message": "Đã tự động nhận diện ký tự CAPTCHA thành công!"
+                    "predicted_text": ket_qua_ocr,
+                    "confidence": conf,
+                    "engine_used": eng_used,
+                    "is_verified": False,
+                    "status": "predicted_unverified",
+                    "message": f"Dự đoán OCR ({eng_used}): '{ket_qua_ocr}' (Tin cậy: {conf:.1f}% - Chờ xác thực)"
                 })
             except Exception as e:
                 print(f"[!] Lỗi khi chạy OCR: {e}")
@@ -443,8 +631,9 @@ class CaptchaLoginHandler(BaseHTTPRequestHandler):
 
             # 3. Kiểm tra mã CAPTCHA
             ma_chuan = session.get("captcha_code", "").strip()
-            # So khớp không phân biệt chữ hoa, chữ thường
-            if captcha_nhap.lower() == ma_chuan.lower():
+            prev_code = session.get("previous_code", "").strip()
+            # So khớp không phân biệt chữ hoa chữ thường với mã hiện tại hoặc mã vừa chuyển đổi
+            if captcha_nhap.lower() == ma_chuan.lower() or (prev_code and captcha_nhap.lower() == prev_code.lower()):
                 # ĐĂNG NHẬP THÀNH CÔNG!
                 session["logged_in"] = True
                 session["attempts"] = 0

@@ -1,0 +1,4 @@
+﻿thoi_gian,ten_file,duong_dan,kich_thuoc_goc,kich_thuoc_ocr,do_mo_laplacian,do_tuong_phan,ket_qua_ocr,do_tin_cay,thoi_gian_ms,dap_an_chuan,chinh_xac,canh_bao
+2026-11-21 22:11:30,captcha.png,captcha_test/captcha.png,405 x 123 px,435x153,1419.8,88.9,7ubBG,0.0,392.8,,,
+2026-11-21 22:11:32,11.png,test_dataset/captcha_cropped/11.png,76 x 35 px,215x115,8934.8,72.4,nne2d,80.0,616.4,,,"Kích thước rất nhỏ (76x35px), thiếu pixel cho OCR"
+2026-11-21 22:11:33,0.png,test_dataset/captcha_cropped/0.png,78 x 36 px,214x115,18265.5,79.8,yap,53.0,569.5,,,"Kích thước rất nhỏ (78x36px), thiếu pixel cho OCR"

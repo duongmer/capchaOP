@@ -1,5 +1,29 @@
-opencv-python>=4.6.0
+# ==============================================================================
+# DANH SÁCH THƯ VIỆN PHỤ THUỘC (REQUIREMENTS) - DỰ ÁN CAPTCHA OCR
+# ==============================================================================
+
+# 1. Thư viện Xử lý ảnh & Tiền xử lý OpenCV
+opencv-python>=4.8.0
+Pillow>=10.0.0
+numpy>=1.24.0
+
+# 2. Thư viện OCR Đối chiếu Chuẩn (Tesseract)
 pytesseract>=0.3.10
-Pillow>=9.2.0
-numpy>=1.23.0
+
+# 3. Tự động hóa kiểm thử Web & Browser (Selenium)
 selenium>=4.10.0
+
+# 4. Thư viện OCR Học Sâu Hiện Đại: TrOCR (Vision Transformer)
+# Tương thích hoàn toàn với Python 3.12 và PyTorch 2.6 CUDA
+torch>=2.0.0
+transformers>=4.40.0
+sentencepiece>=0.2.0
+tiktoken>=0.7.0
+protobuf>=4.25.0
+
+# ==============================================================================
+# GHI CHÚ VỀ CÁC THƯ VIỆN OCR NÂNG CAO KHÁC (TÙY CHỌN BỔ SUNG):
+# - TrOCR (Đã tích hợp): Chạy trực tiếp trên PyTorch 2.6 CUDA qua Hugging Face.
+# - PaddleOCR: Để cài đặt thêm, chạy lệnh: pip install paddlepaddle paddleocr
+# - docTR (Mindee): Để cài đặt thêm, chạy lệnh: pip install "python-doctr[torch]"
+# ==============================================================================

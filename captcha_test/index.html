@@ -96,6 +96,33 @@
         border-color: #c0c4cc;
         transform: rotate(45deg);
     }
+    @keyframes spin-btn {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    .btn-refresh.loading {
+        animation: spin-btn 0.6s linear infinite;
+        opacity: 0.7;
+        pointer-events: none;
+    }
+    .captcha-img-box.loading img {
+        opacity: 0.35;
+        transition: opacity 0.2s;
+    }
+    .captcha-img-box.loading::after {
+        content: "";
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        top: 50%;
+        left: 50%;
+        margin-top: -8px;
+        margin-left: -8px;
+        border: 2px solid #409eff;
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: spin-btn 0.6s linear infinite;
+    }
     #captchaInput {
         flex: 1;
         letter-spacing: 2px;
@@ -270,13 +297,31 @@
     </div>
 
     <div class="form-group">
-        <label>Mã xác nhận CAPTCHA</label>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label style="margin-bottom: 0;">Mã xác nhận CAPTCHA</label>
+            <div style="display: flex; gap: 6px; align-items: center;">
+                <select id="groupSelect" onchange="doiNhomCaptcha(this.value)" title="Chọn nhóm CAPTCHA để kiểm thử" style="padding: 2px 6px; font-size: 11.5px; border: 1px solid #dcdfe6; border-radius: 4px; outline: none; background: white; color: #555;">
+                    <option value="all">Tất cả nhóm (41 mẫu)</option>
+                    <option value="1">Nhóm 1 – Có lưới (0-9)</option>
+                    <option value="2">Nhóm 2 – Chữ biến dạng (11-20)</option>
+                    <option value="3">Nhóm 3 – Nhiễu phức tạp (21-40)</option>
+                </select>
+                <select id="modeSelect" onchange="doiCheDo(this.value)" title="Chế độ chuyển ảnh" style="padding: 2px 6px; font-size: 11.5px; border: 1px solid #dcdfe6; border-radius: 4px; outline: none; background: white; color: #555;">
+                    <option value="next">Tuần tự</option>
+                    <option value="random">Ngẫu nhiên</option>
+                </select>
+            </div>
+        </div>
         <div class="captcha-row">
-            <div class="captcha-img-box" onclick="lamMoiCaptcha()" title="Bấm vào để đổi mã CAPTCHA khác">
+            <div class="captcha-img-box" id="captchaBox" onclick="lamMoiCaptcha()" title="Bấm vào để đổi mã CAPTCHA khác">
                 <img id="captcha" src="/api/captcha" alt="CAPTCHA">
             </div>
             <button id="refreshBtn" class="btn-refresh" type="button" onclick="lamMoiCaptcha()" title="Đổi mã CAPTCHA khác">🔄</button>
             <input id="captchaInput" type="text" autocomplete="off" placeholder="Mã CAPTCHA">
+        </div>
+        <div id="captchaInfoBar" style="margin-top: 5px; font-size: 11.5px; color: #777; display: flex; justify-content: space-between;">
+            <span id="captchaInfoText">Mẫu: Đang nạp...</span>
+            <span id="captchaIndexText"></span>
         </div>
     </div>
 
@@ -308,28 +353,104 @@
 // Biến lưu trữ trạng thái
 let isProcessing = false;
 
-// 1. HÀM LÀM MỚI ẢNH CAPTCHA TỪ API
-function lamMoiCaptcha() {
+let isRefreshing = false;
+
+function doiNhomCaptcha(nhom) {
+    lamMoiCaptcha("next", nhom);
+}
+
+function doiCheDo(cheDo) {
+    const nhom = document.getElementById("groupSelect") ? document.getElementById("groupSelect").value : "all";
+    lamMoiCaptcha(cheDo, nhom);
+}
+
+// 1. HÀM LÀM MỚI ẢNH CAPTCHA TỪ API (HỖ TRỢ TUẦN TỰ, NGẪU NHIÊN, NHÓM ĐỘ KHÓ)
+function lamMoiCaptcha(cheDo, nhom) {
+    if (isRefreshing) return;
+    isRefreshing = true;
+
     const img = document.getElementById("captcha");
+    const box = document.getElementById("captchaBox");
     const input = document.getElementById("captchaInput");
     const result = document.getElementById("result");
     const autoBtn = document.getElementById("autoOcrBtn");
     const submitBtn = document.getElementById("submitBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const groupSelect = document.getElementById("groupSelect");
+    const modeSelect = document.getElementById("modeSelect");
 
-    // Thêm timestamp để tránh cache của trình duyệt
-    img.src = "/api/captcha?t=" + new Date().getTime();
-    input.value = "";
-    result.textContent = "Đã làm mới ảnh CAPTCHA.";
+    const activeGroup = nhom || (groupSelect ? groupSelect.value : "all");
+    const activeMode = cheDo || (modeSelect ? modeSelect.value : "next");
+
+    // Hiển thị trạng thái loading rõ ràng
+    if (refreshBtn) refreshBtn.classList.add("loading");
+    if (box) box.classList.add("loading");
+    result.textContent = "Đang tải ảnh CAPTCHA mới...";
     result.className = "info";
 
-    // Mở khóa các nút nếu đang bị khóa
-    autoBtn.disabled = false;
-    submitBtn.disabled = false;
-    input.disabled = false;
-
-    // Ẩn bảng tiến trình
+    // Mở khóa các ô nhập
+    if (autoBtn) autoBtn.disabled = false;
+    if (submitBtn) submitBtn.disabled = false;
+    if (input) {
+        input.disabled = false;
+        input.value = "";
+    }
     datLaiTienTrinh();
+
+    const timestamp = Date.now();
+    const url = `/api/captcha?group=${encodeURIComponent(activeGroup)}&mode=${encodeURIComponent(activeMode)}&t=${timestamp}`;
+
+    // Tải trước qua Image object để đảm bảo ảnh hợp lệ trước khi hiển thị
+    const testImg = new Image();
+    testImg.onload = function() {
+        img.src = url;
+        if (box) box.classList.remove("loading");
+        if (refreshBtn) refreshBtn.classList.remove("loading");
+        isRefreshing = false;
+        result.textContent = "Đã đổi sang ảnh CAPTCHA mới.";
+        result.className = "info";
+
+        // Cập nhật thông tin chi tiết của mẫu vừa nạp
+        capNhatThongTinCaptcha();
+    };
+
+    testImg.onerror = function() {
+        if (box) box.classList.remove("loading");
+        if (refreshBtn) refreshBtn.classList.remove("loading");
+        isRefreshing = false;
+        result.textContent = "Lỗi: Không thể tải ảnh CAPTCHA từ máy chủ. Vui lòng thử lại!";
+        result.className = "error";
+    };
+
+    testImg.src = url;
 }
+
+// Cập nhật thông tin mẫu CAPTCHA hiện tại
+async function capNhatThongTinCaptcha() {
+    try {
+        const res = await fetch("/api/captcha/info?t=" + Date.now());
+        if (res.ok) {
+            const data = await res.json();
+            if (data.success) {
+                const infoText = document.getElementById("captchaInfoText");
+                const indexText = document.getElementById("captchaIndexText");
+                if (infoText) {
+                    infoText.textContent = `Mẫu: ${data.id} (${data.group_name})`;
+                }
+                if (indexText) {
+                    indexText.textContent = `${data.current_index}/${data.total}`;
+                }
+            }
+        }
+    } catch (e) {
+        console.warn("Không thể lấy thông tin chi tiết CAPTCHA:", e);
+    }
+}
+
+// Tự động nạp thông tin CAPTCHA ngay khi tải trang
+document.addEventListener("DOMContentLoaded", () => {
+    capNhatThongTinCaptcha();
+});
 
 // 2. ĐẶT LẠI TIẾN TRÌNH OCR
 function datLaiTienTrinh() {

@@ -1,7 +1,7 @@
 """
 File: captcha_solver.py
 Mục đích:
-    Tự động hóa đăng nhập web và giải mã CAPTCHA chữ/số bằng Selenium và Tesseract OCR.
+    Tự động hóa đăng nhập web và giải mã CAPTCHA chữ/số bằng Selenium và AI Vision OCR.
     Code đơn giản, dễ đọc, phù hợp cho người mới học Python.
 """
 
@@ -76,18 +76,19 @@ class CaptchaCracker:
 
     def nhan_dien_captcha_bytes(self, image_bytes):
         """
-        Nhận diện ký tự CAPTCHA từ ảnh dạng bytes bằng Tesseract OCR.
+        Nhận diện ký tự CAPTCHA từ ảnh dạng bytes bằng AI Vision Smart Router
+        (kết hợp CaptchaNet, TrOCR và Tesseract).
         Đầu vào:
             image_bytes: Mảng byte ảnh.
         Đầu ra:
             Chuỗi ký tự đã nhận diện.
         """
         try:
-            # Nhận diện với cấu hình PSM 8 (từ đơn) hoặc PSM 7 (dòng đơn)
+            # Sử dụng engine='auto' để Smart Router tự động chọn mô hình tối ưu
             ket_qua, _ = ocr_utils.giai_ma_captcha_toan_dien(
                 image_bytes,
-                psm_chinh=8,
-                danh_sach_hop_le=["7ubtbg", "a7k29"]
+                psm_chinh=7,
+                engine="auto"
             )
             return ket_qua
         except Exception as e:
@@ -128,7 +129,7 @@ class CaptchaCracker:
 
                 image_bytes = self.lay_du_lieu_anh_captcha(captcha_elem)
 
-                # 4. Giải mã ảnh CAPTCHA bằng Tesseract OCR
+                # 4. Giải mã ảnh CAPTCHA bằng AI Vision Smart Router
                 answer = self.nhan_dien_captcha_bytes(image_bytes)
                 print(f"[+] Kết quả nhận diện CAPTCHA: '{answer}'")
 

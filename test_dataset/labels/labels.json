@@ -1,0 +1,362 @@
+{
+    "0.png": {
+        "filename": "0.png",
+        "group_id": 1,
+        "group_name": "Nhóm 1 – CAPTCHA có lưới",
+        "ground_truth": "yap",
+        "label_status": "verified",
+        "note": "Chữ y đỏ, a đen, p đen trên nền lưới",
+        "path": "test_dataset/captcha_cropped/0.png"
+    },
+    "1.png": {
+        "filename": "1.png",
+        "group_id": 1,
+        "group_name": "Nhóm 1 – CAPTCHA có lưới",
+        "ground_truth": "wmm",
+        "label_status": "verified",
+        "note": "Chữ w đen, m đen, m đỏ trên nền lưới",
+        "path": "test_dataset/captcha_cropped/1.png"
+    },
+    "2.png": {
+        "filename": "2.png",
+        "group_id": 1,
+        "group_name": "Nhóm 1 – CAPTCHA có lưới",
+        "ground_truth": "2gxy",
+        "label_status": "verified",
+        "note": "Chữ 2 đen, g đen, x đỏ, y đen trên nền lưới",
+        "path": "test_dataset/captcha_cropped/2.png"
+    },
+    "3.png": {
+        "filename": "3.png",
+        "group_id": 1,
+        "group_name": "Nhóm 1 – CAPTCHA có lưới",
+        "ground_truth": "bdhc",
+        "label_status": "verified",
+        "note": "Chữ b đen, d đen, h đỏ, c đen trên nền lưới",
+        "path": "test_dataset/captcha_cropped/3.png"
+    },
+    "4.png": {
+        "filename": "4.png",
+        "group_id": 1,
+        "group_name": "Nhóm 1 – CAPTCHA có lưới",
+        "ground_truth": "xpxg",
+        "label_status": "verified",
+        "note": "Chữ x đen, p đen, x đỏ, g đen trên nền lưới",
+        "path": "test_dataset/captcha_cropped/4.png"
+    },
+    "5.png": {
+        "filename": "5.png",
+        "group_id": 1,
+        "group_name": "Nhóm 1 – CAPTCHA có lưới",
+        "ground_truth": "mrt2",
+        "label_status": "verified",
+        "note": "Chữ m đỏ, r đỏ, t đen, 2 đen trên nền lưới",
+        "path": "test_dataset/captcha_cropped/5.png"
+    },
+    "6.png": {
+        "filename": "6.png",
+        "group_id": 1,
+        "group_name": "Nhóm 1 – CAPTCHA có lưới",
+        "ground_truth": "8fx",
+        "label_status": "verified",
+        "note": "Chữ 8 đen, f đỏ, x đen trên nền lưới biến dạng",
+        "path": "test_dataset/captcha_cropped/6.png"
+    },
+    "7.png": {
+        "filename": "7.png",
+        "group_id": 1,
+        "group_name": "Nhóm 1 – CAPTCHA có lưới",
+        "ground_truth": "byeb",
+        "label_status": "verified",
+        "note": "Chữ b đen, y đỏ, e đỏ, b đen trên nền lưới",
+        "path": "test_dataset/captcha_cropped/7.png"
+    },
+    "8.png": {
+        "filename": "8.png",
+        "group_id": 1,
+        "group_name": "Nhóm 1 – CAPTCHA có lưới",
+        "ground_truth": "by2",
+        "label_status": "verified",
+        "note": "Chữ b đen, y đỏ, 2 đen trên nền lưới biến dạng",
+        "path": "test_dataset/captcha_cropped/8.png"
+    },
+    "9.png": {
+        "filename": "9.png",
+        "group_id": 1,
+        "group_name": "Nhóm 1 – CAPTCHA có lưới",
+        "ground_truth": "a27",
+        "label_status": "verified",
+        "note": "Chữ a đen, 2 đỏ, 7 đen trên nền lưới biến dạng",
+        "path": "test_dataset/captcha_cropped/9.png"
+    },
+    "11.png": {
+        "filename": "11.png",
+        "group_id": 2,
+        "group_name": "Nhóm 2 – CAPTCHA chữ biến dạng",
+        "ground_truth": "nne2d",
+        "label_status": "verified",
+        "note": "Chữ nne2 đỏ, d đen nghiêng",
+        "path": "test_dataset/captcha_cropped/11.png"
+    },
+    "12.png": {
+        "filename": "12.png",
+        "group_id": 2,
+        "group_name": "Nhóm 2 – CAPTCHA chữ biến dạng",
+        "ground_truth": "xdp7c",
+        "label_status": "verified",
+        "note": "Chữ xdp đen, 7c đỏ nghiêng",
+        "path": "test_dataset/captcha_cropped/12.png"
+    },
+    "13.png": {
+        "filename": "13.png",
+        "group_id": 2,
+        "group_name": "Nhóm 2 – CAPTCHA chữ biến dạng",
+        "ground_truth": "7gydb",
+        "label_status": "verified",
+        "note": "Chữ 7gyd đỏ, b đen nghiêng",
+        "path": "test_dataset/captcha_cropped/13.png"
+    },
+    "14.png": {
+        "filename": "14.png",
+        "group_id": 2,
+        "group_name": "Nhóm 2 – CAPTCHA chữ biến dạng",
+        "ground_truth": "k7g7c",
+        "label_status": "verified",
+        "note": "Chữ k7g7c đen nghiêng",
+        "path": "test_dataset/captcha_cropped/14.png"
+    },
+    "15.png": {
+        "filename": "15.png",
+        "group_id": 2,
+        "group_name": "Nhóm 2 – CAPTCHA chữ biến dạng",
+        "ground_truth": "xre4y",
+        "label_status": "verified",
+        "note": "Chữ x đen, re4 đỏ, y đen nghiêng",
+        "path": "test_dataset/captcha_cropped/15.png"
+    },
+    "16.png": {
+        "filename": "16.png",
+        "group_id": 2,
+        "group_name": "Nhóm 2 – CAPTCHA chữ biến dạng",
+        "ground_truth": "3rgkd",
+        "label_status": "verified",
+        "note": "Chữ 3rg đỏ, kd đen nghiêng",
+        "path": "test_dataset/captcha_cropped/16.png"
+    },
+    "17.png": {
+        "filename": "17.png",
+        "group_id": 2,
+        "group_name": "Nhóm 2 – CAPTCHA chữ biến dạng",
+        "ground_truth": "mw52t",
+        "label_status": "verified",
+        "note": "Chữ mw52t đỏ nghiêng",
+        "path": "test_dataset/captcha_cropped/17.png"
+    },
+    "18.png": {
+        "filename": "18.png",
+        "group_id": 2,
+        "group_name": "Nhóm 2 – CAPTCHA chữ biến dạng",
+        "ground_truth": "gd64c",
+        "label_status": "verified",
+        "note": "Chữ gd đen, 64 đỏ, c đen nghiêng",
+        "path": "test_dataset/captcha_cropped/18.png"
+    },
+    "19.png": {
+        "filename": "19.png",
+        "group_id": 2,
+        "group_name": "Nhóm 2 – CAPTCHA chữ biến dạng",
+        "ground_truth": "ngmfw",
+        "label_status": "verified",
+        "note": "Chữ ngm đen, fw đỏ nghiêng",
+        "path": "test_dataset/captcha_cropped/19.png"
+    },
+    "20.png": {
+        "filename": "20.png",
+        "group_id": 2,
+        "group_name": "Nhóm 2 – CAPTCHA chữ biến dạng",
+        "ground_truth": "x2pp8",
+        "label_status": "verified",
+        "note": "Chữ x đen, 2pp8 đỏ nghiêng",
+        "path": "test_dataset/captcha_cropped/20.png"
+    },
+    "21.png": {
+        "filename": "21.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "UMH9",
+        "label_status": "verified",
+        "note": "Chữ rỗng 3D, đường nứt và chấm nhiễu",
+        "path": "test_dataset/captcha_cropped/21.png"
+    },
+    "22.png": {
+        "filename": "22.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "ap8A",
+        "label_status": "needs_review",
+        "note": "Chữ lật ngược/biến dạng, đường nứt",
+        "path": "test_dataset/captcha_cropped/22.png"
+    },
+    "23.png": {
+        "filename": "23.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "DbSG",
+        "label_status": "verified",
+        "note": "Chữ viền rỗng DBSG, đường nứt",
+        "path": "test_dataset/captcha_cropped/23.png"
+    },
+    "24.png": {
+        "filename": "24.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "reSZ",
+        "label_status": "verified",
+        "note": "Chữ viền rỗng reSZ, đường nứt",
+        "path": "test_dataset/captcha_cropped/24.png"
+    },
+    "25.png": {
+        "filename": "25.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "gnBb",
+        "label_status": "verified",
+        "note": "Chữ đen gnBb, đường nứt lớn",
+        "path": "test_dataset/captcha_cropped/25.png"
+    },
+    "26.png": {
+        "filename": "26.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "NGCU",
+        "label_status": "verified",
+        "note": "Chữ viền rỗng NGCU, đường nứt",
+        "path": "test_dataset/captcha_cropped/26.png"
+    },
+    "27.png": {
+        "filename": "27.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "YRS3",
+        "label_status": "verified",
+        "note": "Chữ đen YRS3, đường nứt cắt ngang",
+        "path": "test_dataset/captcha_cropped/27.png"
+    },
+    "28.png": {
+        "filename": "28.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "7Nyp",
+        "label_status": "verified",
+        "note": "Chữ đen 7Nyp nét cọ, đường nứt",
+        "path": "test_dataset/captcha_cropped/28.png"
+    },
+    "29.png": {
+        "filename": "29.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "KCNJ",
+        "label_status": "verified",
+        "note": "Chữ viền rỗng KCNJ, đường nứt",
+        "path": "test_dataset/captcha_cropped/29.png"
+    },
+    "30.png": {
+        "filename": "30.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "GpEe",
+        "label_status": "verified",
+        "note": "Chữ đen GpEe, đường nứt cắt qua",
+        "path": "test_dataset/captcha_cropped/30.png"
+    },
+    "31.png": {
+        "filename": "31.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "MTmR",
+        "label_status": "verified",
+        "note": "Chữ nét cọ MTmR, đường nứt",
+        "path": "test_dataset/captcha_cropped/31.png"
+    },
+    "32.png": {
+        "filename": "32.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "US2m",
+        "label_status": "needs_review",
+        "note": "Chữ biến dạng US2m hoặc vS2m, đường nứt",
+        "path": "test_dataset/captcha_cropped/32.png"
+    },
+    "33.png": {
+        "filename": "33.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "yAtY",
+        "label_status": "verified",
+        "note": "Chữ nét cọ yAtY, đường nứt chéo",
+        "path": "test_dataset/captcha_cropped/33.png"
+    },
+    "34.png": {
+        "filename": "34.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "bSLM",
+        "label_status": "verified",
+        "note": "Chữ nét cọ bSLM, đường nứt",
+        "path": "test_dataset/captcha_cropped/34.png"
+    },
+    "35.png": {
+        "filename": "35.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "rcgt",
+        "label_status": "verified",
+        "note": "Chữ nét cọ rcgt, đường nứt",
+        "path": "test_dataset/captcha_cropped/35.png"
+    },
+    "36.png": {
+        "filename": "36.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "ecdy",
+        "label_status": "verified",
+        "note": "Chữ viền rỗng ecdy, 2 đường nứt cắt",
+        "path": "test_dataset/captcha_cropped/36.png"
+    },
+    "37.png": {
+        "filename": "37.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "FGYU",
+        "label_status": "verified",
+        "note": "Chữ viền rỗng FGYU, đường nứt",
+        "path": "test_dataset/captcha_cropped/37.png"
+    },
+    "38.png": {
+        "filename": "38.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "KZYL",
+        "label_status": "verified",
+        "note": "Chữ nét cọ KZYL, đường nứt",
+        "path": "test_dataset/captcha_cropped/38.png"
+    },
+    "39.png": {
+        "filename": "39.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "guDK",
+        "label_status": "verified",
+        "note": "Chữ đen guDK, đường nứt",
+        "path": "test_dataset/captcha_cropped/39.png"
+    },
+    "40.png": {
+        "filename": "40.png",
+        "group_id": 3,
+        "group_name": "Nhóm 3 – CAPTCHA nhiễu phức tạp",
+        "ground_truth": "k8fe",
+        "label_status": "verified",
+        "note": "Chữ nét cọ k8fe, đường nứt",
+        "path": "test_dataset/captcha_cropped/40.png"
+    }
+}
