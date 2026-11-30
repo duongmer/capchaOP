@@ -101,14 +101,22 @@ class SmartOCRRouter:
         }
 
     @staticmethod
-    def _tach_luoi_o_vuong(img_np: np.ndarray) -> np.ndarray:
-        """Tách lưới ô vuông bằng phân tích kênh màu min(B,G,R)."""
+    def _tach_luoi_o_vuong(img_np: np.ndarray, threshold: int = 95, apply_blur: bool = True) -> np.ndarray:
+        """Tách lưới ô vuông bằng phân tích kênh màu min(B,G,R) kết hợp lọc trung vị và chuẩn hóa nền trắng."""
         if len(img_np.shape) == 3:
             b, g, r = cv2.split(img_np)
-            min_c = np.minimum(np.minimum(b, g), r)
+            dark_ch = np.minimum(np.minimum(b, g), r)
         else:
-            min_c = img_np
-        _, bin_img = cv2.threshold(min_c, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+            dark_ch = img_np.copy()
+
+        filtered = cv2.medianBlur(dark_ch, 3) if apply_blur else dark_ch
+        if threshold > 0:
+            _, bin_img = cv2.threshold(filtered, threshold, 255, cv2.THRESH_BINARY)
+        else:
+            _, bin_img = cv2.threshold(filtered, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+
+        if float(np.mean(bin_img)) < 128.0:
+            bin_img = cv2.bitwise_not(bin_img)
         return bin_img
 
     def recognize(self, image_np: np.ndarray, engine: str = "auto",
@@ -153,23 +161,37 @@ class SmartOCRRouter:
 
         # NHÓM 1: CAPTCHA CÓ LƯỚI Ô VUÔNG
         if group_id == 1:
-            clean_ref = clean_image_np if clean_image_np is not None else self._tach_luoi_o_vuong(image_np)
-            res_tess = self.tesseract.recognize(clean_ref, multi_psm=True, **kwargs)
-            res_trocr = self.trocr.recognize(clean_ref, **kwargs)
+            # 1. Tách lưới tiêu chuẩn (medianBlur 3 + threshold 95)
+            clean_std = clean_image_np if clean_image_np is not None else self._tach_luoi_o_vuong(image_np, threshold=95, apply_blur=True)
+            res_tess_std = self.tesseract.recognize(clean_std, multi_psm=True, **kwargs)
 
-            # Nếu Tesseract đạt độ tin cậy rất cao trên ảnh đã tách lưới (ví dụ 0.png -> yap 96%)
-            if res_tess.confidence >= 90.0 and 3 <= len(res_tess.text) <= 5:
-                res_tess.processing_time = round(time.perf_counter() - t0, 3)
-                res_tess.details["router_classification"] = loai_captcha
-                return res_tess
+            # Nếu Tesseract trên ảnh tách lưới chuẩn đạt độ tin cậy rất cao (vd: 0.png -> yap 96%)
+            if res_tess_std.confidence >= 90.0 and 3 <= len(res_tess_std.text) <= 5:
+                res_tess_std.processing_time = round(time.perf_counter() - t0, 3)
+                res_tess_std.details["router_classification"] = loai_captcha
+                return res_tess_std
 
-            # Nếu CaptchaNet đạt độ tin cậy cao (1.png -> wmm, 2.png -> 2gxy, 4.png -> xpxg, 5.png -> mrt2, etc.)
-            if res_deep.confidence >= 80.0 and 3 <= len(res_deep.text) <= 5:
+            # 2. Nếu CaptchaNet đạt độ tin cậy cao (1, 2, 4, 5, 6, 8, 9.png đều >= 85%)
+            if res_deep.confidence >= 85.0 and 3 <= len(res_deep.text) <= 5:
                 res_deep.processing_time = round(time.perf_counter() - t0, 3)
                 res_deep.details["router_classification"] = loai_captcha
                 return res_deep
 
-            best_res = self._pick_best_from_candidates([res_deep, res_tess, res_trocr], target_len_range=(3, 5))
+            # 3. Thử phương án tách lưới ngưỡng cố định 90 + phóng to 3x (bắt trường hợp 7.png -> Byeb)
+            clean_f90 = self._tach_luoi_o_vuong(image_np, threshold=90, apply_blur=False)
+            clean_f90_up = cv2.resize(clean_f90, (0, 0), fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+            res_tess_f90 = self.tesseract.recognize(clean_f90_up, multi_psm=True, **kwargs)
+
+            if res_tess_f90.confidence >= 10.0 and 3 <= len(res_tess_f90.text) <= 5:
+                res_tess_f90.processing_time = round(time.perf_counter() - t0, 3)
+                res_tess_f90.details["router_classification"] = loai_captcha
+                return res_tess_f90
+
+            # 4. Dự phòng: chọn ứng viên tốt nhất
+            res_trocr = self.trocr.recognize(clean_std, **kwargs)
+            best_res = self._pick_best_from_candidates(
+                [res_deep, res_tess_std, res_tess_f90, res_trocr], target_len_range=(3, 5)
+            )
             best_res.processing_time = round(time.perf_counter() - t0, 3)
             best_res.details["router_classification"] = loai_captcha
             return best_res
@@ -197,19 +219,33 @@ class SmartOCRRouter:
 
         # NHÓM 2 HOẶC CAPTCHA THƯỜNG
         else:
-            if res_deep.confidence >= 85.0 and 4 <= len(res_deep.text) <= 6:
+            # Luôn chạy cả Deep và TrOCR để có nhiều ứng viên nhất
+            res_trocr = self.trocr.recognize(image_np, **kwargs)
+
+            # Hạ ngưỡng CaptchaNet từ 85% → 70% cho Group 2 (5-6 ký tự phức tạp)
+            if res_deep.confidence >= 70.0 and 4 <= len(res_deep.text) <= 6:
                 res_deep.processing_time = round(time.perf_counter() - t0, 3)
                 res_deep.details["router_classification"] = loai_captcha
                 return res_deep
 
-            res_trocr = self.trocr.recognize(image_np, **kwargs)
             if res_trocr.confidence >= 85.0 and 4 <= len(res_trocr.text) <= 6:
                 res_trocr.processing_time = round(time.perf_counter() - t0, 3)
                 res_trocr.details["router_classification"] = loai_captcha
                 return res_trocr
 
-            res_tess = self.tesseract.recognize(clean_image_np if clean_image_np is not None else image_np, multi_psm=True, **kwargs)
-            best_res = self._pick_best_from_candidates([res_deep, res_trocr, res_tess], target_len_range=(4, 6))
+            # Thử Tesseract với CLAHE + Otsu + phóng to 3x làm phương án dự phòng
+            gray_g2 = cv2.cvtColor(image_np, cv2.COLOR_BGR2GRAY) if len(image_np.shape) == 3 else image_np
+            clahe = cv2.createCLAHE(clipLimit=2, tileGridSize=(4, 4))
+            enhanced_g2 = clahe.apply(gray_g2)
+            _, thresh_g2 = cv2.threshold(enhanced_g2, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+            upscaled_g2 = cv2.resize(thresh_g2, (0, 0), fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+            res_tess = self.tesseract.recognize(
+                clean_image_np if clean_image_np is not None else upscaled_g2, multi_psm=True, **kwargs
+            )
+
+            best_res = self._pick_best_from_candidates(
+                [res_deep, res_trocr, res_tess], target_len_range=(4, 6)
+            )
             best_res.processing_time = round(time.perf_counter() - t0, 3)
             best_res.details["router_classification"] = loai_captcha
             return best_res

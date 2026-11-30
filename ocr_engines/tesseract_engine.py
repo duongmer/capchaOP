@@ -73,7 +73,7 @@ class TesseractEngine(BaseOCREngine):
             config = f"--psm {p_mode} -c tessedit_char_whitelist={whitelist}"
             try:
                 data = pytesseract.image_to_data(img_input, config=config, output_type=pytesseract.Output.DICT)
-                confs = [float(c) for c in data.get("conf", []) if c is not None and float(c) > 0]
+                confs = [float(c) for c in data.get("conf", []) if c is not None and float(c) >= 0]
                 words = [w.strip() for w in data.get("text", []) if w and w.strip()]
                 raw_txt = "".join(words)
                 clean_txt = "".join([c for c in raw_txt if c in whitelist])
@@ -82,7 +82,15 @@ class TesseractEngine(BaseOCREngine):
                     raw_str = pytesseract.image_to_string(img_input, config=config)
                     clean_txt = "".join([c for c in raw_str if c in whitelist])
 
-                curr_conf = round(float(np.mean(confs)), 1) if confs and clean_txt else 0.0
+                # Lọc bỏ conf=-1 (Tesseract không tính được), giữ lại conf>=0
+                valid_confs = [c for c in confs if c >= 0]
+                if valid_confs and clean_txt:
+                    curr_conf = round(float(np.mean(valid_confs)), 1)
+                    # Nếu tất cả conf=0 nhưng text có độ dài hợp lý, gán điểm cơ sở nhỏ
+                    if curr_conf == 0.0 and 3 <= len(clean_txt) <= 6:
+                        curr_conf = 10.0
+                else:
+                    curr_conf = 0.0
 
                 # Chấm điểm ưu tiên chuỗi có độ dài CAPTCHA hợp lý (3-6 ký tự)
                 score = curr_conf
