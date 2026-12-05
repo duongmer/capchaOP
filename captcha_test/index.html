@@ -185,7 +185,6 @@
     .error { color: #f56c6c; }
     .info { color: #409eff; }
 
-    /* Hộp nhật ký tiến trình OCR từng bước */
     #stepContainer {
         margin-top: 18px;
         padding: 14px;
@@ -228,7 +227,6 @@
         to { transform: rotate(360deg); }
     }
 
-    /* Giao diện Dashboard sau khi đăng nhập thành công */
     #dashboard {
         display: none;
         text-align: center;
@@ -301,10 +299,11 @@
             <label style="margin-bottom: 0;">Mã xác nhận CAPTCHA</label>
             <div style="display: flex; gap: 6px; align-items: center;">
                 <select id="groupSelect" onchange="doiNhomCaptcha(this.value)" title="Chọn nhóm CAPTCHA để kiểm thử" style="padding: 2px 6px; font-size: 11.5px; border: 1px solid #dcdfe6; border-radius: 4px; outline: none; background: white; color: #555;">
-                    <option value="all">Tất cả nhóm (41 mẫu)</option>
+                    <option value="all">Tất cả nhóm (61 mẫu)</option>
                     <option value="1">Nhóm 1 – Có lưới (0-9)</option>
                     <option value="2">Nhóm 2 – Chữ biến dạng (11-20)</option>
                     <option value="3">Nhóm 3 – Nhiễu phức tạp (21-40)</option>
+                    <option value="4">Nhóm 4 – Chữ phổ biến (41-60)</option>
                 </select>
                 <select id="modeSelect" onchange="doiCheDo(this.value)" title="Chế độ chuyển ảnh" style="padding: 2px 6px; font-size: 11.5px; border: 1px solid #dcdfe6; border-radius: 4px; outline: none; background: white; color: #555;">
                     <option value="next">Tuần tự</option>
@@ -350,7 +349,6 @@
 </div>
 
 <script>
-// Biến lưu trữ trạng thái
 let isProcessing = false;
 
 let isRefreshing = false;
@@ -364,7 +362,6 @@ function doiCheDo(cheDo) {
     lamMoiCaptcha(cheDo, nhom);
 }
 
-// 1. HÀM LÀM MỚI ẢNH CAPTCHA TỪ API (HỖ TRỢ TUẦN TỰ, NGẪU NHIÊN, NHÓM ĐỘ KHÓ)
 function lamMoiCaptcha(cheDo, nhom) {
     if (isRefreshing) return;
     isRefreshing = true;
@@ -382,13 +379,11 @@ function lamMoiCaptcha(cheDo, nhom) {
     const activeGroup = nhom || (groupSelect ? groupSelect.value : "all");
     const activeMode = cheDo || (modeSelect ? modeSelect.value : "next");
 
-    // Hiển thị trạng thái loading rõ ràng
     if (refreshBtn) refreshBtn.classList.add("loading");
     if (box) box.classList.add("loading");
     result.textContent = "Đang tải ảnh CAPTCHA mới...";
     result.className = "info";
 
-    // Mở khóa các ô nhập
     if (autoBtn) autoBtn.disabled = false;
     if (submitBtn) submitBtn.disabled = false;
     if (input) {
@@ -400,7 +395,6 @@ function lamMoiCaptcha(cheDo, nhom) {
     const timestamp = Date.now();
     const url = `/api/captcha?group=${encodeURIComponent(activeGroup)}&mode=${encodeURIComponent(activeMode)}&t=${timestamp}`;
 
-    // Tải trước qua Image object để đảm bảo ảnh hợp lệ trước khi hiển thị
     const testImg = new Image();
     testImg.onload = function() {
         img.src = url;
@@ -410,7 +404,6 @@ function lamMoiCaptcha(cheDo, nhom) {
         result.textContent = "Đã đổi sang ảnh CAPTCHA mới.";
         result.className = "info";
 
-        // Cập nhật thông tin chi tiết của mẫu vừa nạp
         capNhatThongTinCaptcha();
     };
 
@@ -425,7 +418,6 @@ function lamMoiCaptcha(cheDo, nhom) {
     testImg.src = url;
 }
 
-// Cập nhật thông tin mẫu CAPTCHA hiện tại
 async function capNhatThongTinCaptcha() {
     try {
         const res = await fetch("/api/captcha/info?t=" + Date.now());
@@ -447,12 +439,10 @@ async function capNhatThongTinCaptcha() {
     }
 }
 
-// Tự động nạp thông tin CAPTCHA ngay khi tải trang
 document.addEventListener("DOMContentLoaded", () => {
     capNhatThongTinCaptcha();
 });
 
-// 2. ĐẶT LẠI TIẾN TRÌNH OCR
 function datLaiTienTrinh() {
     const container = document.getElementById("stepContainer");
     container.classList.remove("active");
@@ -462,7 +452,6 @@ function datLaiTienTrinh() {
     }
 }
 
-// 3. CẬP NHẬT TRẠNG THÁI TIẾN TRÌNH
 function capNhatBuoc(soBuoc, trangThai, ghiChu) {
     const container = document.getElementById("stepContainer");
     container.classList.add("active");
@@ -482,7 +471,6 @@ function capNhatBuoc(soBuoc, trangThai, ghiChu) {
     }
 }
 
-// 4. HÀM TỰ ĐỘNG OCR & ĐĂNG NHẬP
 async function chayTuDongDangNhap() {
     if (isProcessing) return;
     isProcessing = true;
@@ -501,12 +489,10 @@ async function chayTuDongDangNhap() {
     datLaiTienTrinh();
 
     try {
-        // BƯỚC 1: Tải ảnh CAPTCHA
         capNhatBuoc(1, "loading", "Lấy ảnh CAPTCHA từ /api/captcha...");
         await new Promise(r => setTimeout(r, 300));
         capNhatBuoc(1, "done", "Đã lấy ảnh CAPTCHA phiên hiện tại");
 
-        // BƯỚC 2: Gọi API OCR nhận diện chữ số
         capNhatBuoc(2, "loading", "Backend đang xử lý OpenCV & Tesseract OCR...");
         const ocrRes = await fetch("/api/ocr-solve", {
             method: "POST",
@@ -527,13 +513,11 @@ async function chayTuDongDangNhap() {
         const maCaptcha = ocrData.captcha;
         capNhatBuoc(2, "done", `OCR thành công! Mã nhận diện: <strong>${maCaptcha}</strong>`);
 
-        // BƯỚC 3: Tự động điền kết quả vào ô nhập
         capNhatBuoc(3, "loading", "Đang tự động điền mã vào ô CAPTCHA...");
         await new Promise(r => setTimeout(r, 400));
         captchaInput.value = maCaptcha;
         capNhatBuoc(3, "done", `Đã điền tự động mã "${maCaptcha}" vào ô xác nhận`);
 
-        // BƯỚC 4: Gửi dữ liệu đăng nhập tới Backend Login API
         capNhatBuoc(4, "loading", "Đang gửi thông tin đăng nhập đến /api/login...");
         await new Promise(r => setTimeout(r, 400));
 
@@ -553,7 +537,6 @@ async function chayTuDongDangNhap() {
             result.textContent = "🎉 Đăng nhập thành công! Đang chuyển vào trang chính...";
             result.className = "success";
 
-            // Chuyển sang Dashboard trên cùng trang (không mở tab mới)
             setTimeout(() => {
                 document.getElementById("loginCard").style.display = "none";
                 document.getElementById("dashboard").style.display = "block";
@@ -564,7 +547,6 @@ async function chayTuDongDangNhap() {
             result.textContent = loginData.error || "Đăng nhập thất bại!";
             result.className = "error";
 
-            // Tự động làm mới CAPTCHA nếu sai
             if (loginData.need_refresh) {
                 setTimeout(lamMoiCaptcha, 1200);
             }
@@ -587,7 +569,6 @@ async function chayTuDongDangNhap() {
     }
 }
 
-// 5. HÀM ĐĂNG NHẬP THỦ CÔNG (BẢO TOÀN TÍNH NĂNG CŨ)
 async function dangNhapThuCong() {
     if (isProcessing) return;
     const user = document.getElementById("username").value.trim();
@@ -658,14 +639,12 @@ async function dangNhapThuCong() {
     }
 }
 
-// 6. HÀM ĐĂNG XUẤT
 async function dangXuat() {
     try {
         await fetch("/api/logout", { method: "POST" });
     } catch (e) {
         console.log("Logout warning:", e);
     }
-    // Quay lại màn hình đăng nhập
     document.getElementById("dashboard").style.display = "none";
     document.getElementById("loginCard").style.display = "block";
     lamMoiCaptcha();

@@ -1,8 +1,3 @@
-/**
- * popup.css - Giao diện CAPTCHA Developer Assistant
- * Thiết kế hiện đại, chuyên nghiệp, gọn gàng, tối ưu cho nhà phát triển.
- */
-
 :root {
   --primary: #0284c7;
   --primary-hover: #0369a1;
@@ -43,7 +38,6 @@ body {
   line-height: 1.45;
 }
 
-/* Scrollbar tinh tế */
 body::-webkit-scrollbar {
   width: 6px;
 }
@@ -55,7 +49,6 @@ body::-webkit-scrollbar-thumb {
   border-radius: 3px;
 }
 
-/* 1. HEADER & BRAND */
 .app-header {
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   color: #ffffff;
@@ -96,7 +89,6 @@ body::-webkit-scrollbar-thumb {
   color: #94a3b8;
 }
 
-/* TRẠNG THÁI KẾT NỐI */
 .status-badge {
   display: flex;
   align-items: center;
@@ -141,7 +133,6 @@ body::-webkit-scrollbar-thumb {
   background: #f59e0b;
 }
 
-/* MAIN CONTENT */
 .main-content {
   padding: 12px 14px;
   display: flex;
@@ -149,7 +140,6 @@ body::-webkit-scrollbar-thumb {
   gap: 10px;
 }
 
-/* THẺ CONTAINER (CARD) */
 .card {
   background: var(--card-bg);
   border: 1px solid var(--border);
@@ -185,7 +175,6 @@ body::-webkit-scrollbar-thumb {
   color: var(--text-main);
 }
 
-/* 2. DOMAIN INFO */
 .domain-info-row {
   display: flex;
   align-items: center;
@@ -224,7 +213,6 @@ body::-webkit-scrollbar-thumb {
   color: #991b1b;
 }
 
-/* TABS */
 .mode-tabs {
   display: flex;
   gap: 4px;
@@ -260,7 +248,6 @@ body::-webkit-scrollbar-thumb {
   display: block;
 }
 
-/* BUTTONS */
 .button-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -363,7 +350,6 @@ body::-webkit-scrollbar-thumb {
   background: #f8fafc;
 }
 
-/* FORMS */
 .form-row {
   display: flex;
   flex-direction: column;
@@ -397,7 +383,6 @@ body::-webkit-scrollbar-thumb {
   gap: 6px;
 }
 
-/* 4. PREVIEW AREA */
 .preview-box {
   background: #f8fafc;
   border: 1.5px dashed #cbd5e1;
@@ -435,7 +420,6 @@ body::-webkit-scrollbar-thumb {
   margin-top: 5px;
 }
 
-/* LEVEL BADGES */
 .sample-meta {
   display: flex;
   align-items: center;
@@ -461,7 +445,6 @@ body::-webkit-scrollbar-thumb {
   color: #475569;
 }
 
-/* 6. RESULT AREA */
 .result-display-box {
   background: #f8fafc;
   border: 1px solid var(--border);
@@ -544,7 +527,6 @@ body::-webkit-scrollbar-thumb {
   font-size: 13px;
 }
 
-/* 7. METRICS GRID */
 .metrics-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -576,7 +558,6 @@ body::-webkit-scrollbar-thumb {
   color: #0f172a;
 }
 
-/* PREPROCESSED MINI VIEW */
 .processed-box {
   background: #f8fafc;
   border: 1px dashed #cbd5e1;
@@ -598,7 +579,6 @@ body::-webkit-scrollbar-thumb {
   margin: 0 auto;
 }
 
-/* 8. HISTORY TABLE */
 .history-table-wrapper {
   max-height: 140px;
   overflow-y: auto;
@@ -658,7 +638,6 @@ body::-webkit-scrollbar-thumb {
   padding: 12px;
 }
 
-/* 10. SETTINGS ACCORDION */
 .settings-summary {
   display: flex;
   align-items: center;
@@ -705,7 +684,6 @@ details[open] .arrow {
   border-left: 3px solid #38bdf8;
 }
 
-/* FOOTER */
 .app-footer {
   text-align: center;
   padding: 8px;
@@ -715,7 +693,6 @@ details[open] .arrow {
   border-top: 1px solid var(--border);
 }
 
-/* SPINNER */
 .spinner-small {
   width: 14px;
   height: 14px;

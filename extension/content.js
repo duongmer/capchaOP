@@ -1,32 +1,16 @@
-/**
- * content.js - Content Script cho CAPTCHA Developer Assistant
- * Nhiệm vụ:
- * 1. Tự động tìm kiếm ảnh CAPTCHA trên trang web nội bộ được cấp phép.
- * 2. Cung cấp bộ chọn trực quan (Element Picker) để nhà phát triển nhấp chọn ảnh bất kỳ trên trang.
- * 3. Hỗ trợ tự động điền mã nhận diện vào ô input CAPTCHA khi nhà phát triển yêu cầu.
- * 4. Tuyệt đối không can thiệp vào cookie, token hay thông tin xác thực.
- */
-
 (() => {
-  // Biến quản lý trạng thái picker
   let isPickerActive = false;
   let hoveredElement = null;
   let overlayTooltip = null;
 
-  /**
-   * Trích xuất dữ liệu ảnh dưới dạng Base64 Data URL thông qua HTML5 Canvas
-   * Ưu tiên sử dụng kích thước gốc (naturalWidth, naturalHeight) để giữ nguyên độ phân giải.
-   */
   function trichXuatAnhBase64(imgElement) {
     try {
       if (!imgElement) return null;
 
-      // Nếu ảnh đã là Data URL
       if (imgElement.src && imgElement.src.startsWith("data:image/")) {
         return imgElement.src;
       }
 
-      // Vẽ lên Canvas để lấy dữ liệu pixel chuẩn
       const canvas = document.createElement("canvas");
       canvas.width = imgElement.naturalWidth || imgElement.width || 260;
       canvas.height = imgElement.naturalHeight || imgElement.height || 90;
@@ -40,11 +24,7 @@
     }
   }
 
-  /**
-   * Tự động dò tìm phần tử ảnh CAPTCHA phổ biến trên website
-   */
   function timAnhCaptchaTuDong() {
-    // 1. Dò theo ID chuẩn của hệ thống thử nghiệm
     let el = document.getElementById("captcha");
     if (el && el.tagName.toLowerCase() === "img") {
       return {
@@ -55,7 +35,6 @@
       };
     }
 
-    // 2. Dò theo các selector ảnh CAPTCHA thường gặp
     const selectors = [
       "img[src*='captcha']",
       "img[id*='captcha']",
@@ -76,7 +55,6 @@
       }
     }
 
-    // 3. Nếu không tìm thấy bằng selector, lấy ảnh đầu tiên trong form đăng nhập
     const formImgs = document.querySelectorAll("form img, .card img");
     if (formImgs.length > 0) {
       const firstImg = formImgs[0];
@@ -91,9 +69,6 @@
     return null;
   }
 
-  /**
-   * Tạo tooltip hướng dẫn khi bật chế độ chọn ảnh
-   */
   function taoTooltipHuongDan() {
     if (overlayTooltip) return overlayTooltip;
     const tip = document.createElement("div");
@@ -126,9 +101,6 @@
     }
   }
 
-  /**
-   * Bật chế độ Element Picker
-   */
   function batCheDoPicker(sendResponse) {
     if (isPickerActive) return;
     isPickerActive = true;
@@ -164,7 +136,6 @@
         const base64Data = trichXuatAnhBase64(target);
         tatCheDoPicker();
 
-        // Gửi thông báo đến popup
         chrome.runtime.sendMessage({
           type: "CAPTCHA_PICKED",
           data: {
@@ -214,13 +185,9 @@
     document.addEventListener("keydown", onKeyDown, true);
   }
 
-  /**
-   * Tự động điền mã OCR vào ô nhập trên trang web
-   */
   function dienMaVaoInput(text) {
     if (!text) return false;
 
-    // Tìm input CAPTCHA
     let input = document.getElementById("captchaInput");
     if (!input) {
       input = document.querySelector("input[name*='captcha' i], input[placeholder*='CAPTCHA' i]");
@@ -228,11 +195,9 @@
 
     if (input) {
       input.value = text;
-      // Phát sự kiện input và change để trang web nhận giá trị
       input.dispatchEvent(new Event("input", { bubbles: true }));
       input.dispatchEvent(new Event("change", { bubbles: true }));
 
-      // Hiệu ứng nhấp nháy xanh báo hiệu điền thành công
       const origBorder = input.style.borderColor;
       input.style.borderColor = "#10b981";
       input.style.boxShadow = "0 0 0 3px rgba(16, 185, 129, 0.3)";
@@ -246,9 +211,7 @@
     return false;
   }
 
-  // Lắng nghe yêu cầu từ Popup
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    // 1. Kiểm tra trạng thái trang web
     if (request.action === "GET_PAGE_INFO") {
       const captchaInfo = timAnhCaptchaTuDong();
       sendResponse({
@@ -266,13 +229,11 @@
       return true;
     }
 
-    // 2. Kích hoạt bộ chọn ảnh (Element Picker)
     if (request.action === "START_PICKER") {
       batCheDoPicker(sendResponse);
-      return true; // Giữ kênh kết nối async
+      return true;
     }
 
-    // 3. Tự động lấy ảnh CAPTCHA
     if (request.action === "AUTO_DETECT_CAPTCHA") {
       const captchaInfo = timAnhCaptchaTuDong();
       if (captchaInfo) {
@@ -291,7 +252,6 @@
       return true;
     }
 
-    // 4. Điền kết quả vào ô nhập
     if (request.action === "FILL_INPUT") {
       const ok = dienMaVaoInput(request.text);
       sendResponse({ success: ok });

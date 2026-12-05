@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 venv/
+.venv/
 ket_qua_truc_quan.png
 *.log
 *.docx

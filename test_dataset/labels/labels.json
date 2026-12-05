@@ -358,5 +358,185 @@
         "label_status": "verified",
         "note": "Chữ nét cọ k8fe, đường nứt",
         "path": "test_dataset/captcha_cropped/40.png"
+    },
+    "41.png": {
+        "filename": "41.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "A7K29",
+        "label_status": "verified",
+        "note": "CAPTCHA web cổ điển: nền sáng, chữ nghiêng và 2 đường kẻ",
+        "path": "test_dataset/captcha_cropped/41.png"
+    },
+    "42.png": {
+        "filename": "42.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "M4P8X",
+        "label_status": "verified",
+        "note": "CAPTCHA web cổ điển: nền sáng, chữ nghiêng và hạt nhiễu",
+        "path": "test_dataset/captcha_cropped/42.png"
+    },
+    "43.png": {
+        "filename": "43.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "9B3HT",
+        "label_status": "verified",
+        "note": "CAPTCHA web cổ điển: ký tự in đậm xoay nhẹ có đường cắt",
+        "path": "test_dataset/captcha_cropped/43.png"
+    },
+    "44.png": {
+        "filename": "44.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "W6N5C",
+        "label_status": "verified",
+        "note": "CAPTCHA web cổ điển: chữ số xen kẽ có nhiễu nền nhẹ",
+        "path": "test_dataset/captcha_cropped/44.png"
+    },
+    "45.png": {
+        "filename": "45.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "q7m3k",
+        "label_status": "verified",
+        "note": "CAPTCHA uốn sóng hình sin kiểu Securimage (chữ thường)",
+        "path": "test_dataset/captcha_cropped/45.png"
+    },
+    "46.png": {
+        "filename": "46.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "H5R8E",
+        "label_status": "verified",
+        "note": "CAPTCHA uốn sóng hình sin kèm đường cung mờ",
+        "path": "test_dataset/captcha_cropped/46.png"
+    },
+    "47.png": {
+        "filename": "47.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "2X9PF",
+        "label_status": "verified",
+        "note": "CAPTCHA biến dạng sóng nhẹ với font không chân",
+        "path": "test_dataset/captcha_cropped/47.png"
+    },
+    "48.png": {
+        "filename": "48.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "d4y7n",
+        "label_status": "verified",
+        "note": "CAPTCHA uốn sóng kiểu thư viện web phổ biến",
+        "path": "test_dataset/captcha_cropped/48.png"
+    },
+    "49.png": {
+        "filename": "49.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "K8B4M",
+        "label_status": "verified",
+        "note": "CAPTCHA đa màu (đỏ/xanh/tím) kiểu cổng dịch vụ công",
+        "path": "test_dataset/captcha_cropped/49.png"
+    },
+    "50.png": {
+        "filename": "50.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "7T2GR",
+        "label_status": "verified",
+        "note": "CAPTCHA đa màu xen kẽ kèm hạt muối tiêu và vạch chéo",
+        "path": "test_dataset/captcha_cropped/50.png"
+    },
+    "51.png": {
+        "filename": "51.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "P3N6W",
+        "label_status": "verified",
+        "note": "CAPTCHA nhiều màu chữ nghiêng kiểu ngân hàng",
+        "path": "test_dataset/captcha_cropped/51.png"
+    },
+    "52.png": {
+        "filename": "52.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "5C9AX",
+        "label_status": "verified",
+        "note": "CAPTCHA đa sắc độ tương phản cao có đường kẻ mảnh",
+        "path": "test_dataset/captcha_cropped/52.png"
+    },
+    "53.png": {
+        "filename": "53.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "V8F2K",
+        "label_status": "verified",
+        "note": "CAPTCHA chữ đậm nghiêng kèm đường gạch ngang cản trở",
+        "path": "test_dataset/captcha_cropped/53.png"
+    },
+    "54.png": {
+        "filename": "54.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "4J7QD",
+        "label_status": "verified",
+        "note": "CAPTCHA nền chấm bi chữ đậm nghiêng có gạch cắt",
+        "path": "test_dataset/captcha_cropped/54.png"
+    },
+    "55.png": {
+        "filename": "55.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "R9M3Y",
+        "label_status": "verified",
+        "note": "CAPTCHA form đăng nhập phổ biến chữ in hoa đậm",
+        "path": "test_dataset/captcha_cropped/55.png"
+    },
+    "56.png": {
+        "filename": "56.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "6Z5PN",
+        "label_status": "verified",
+        "note": "CAPTCHA chữ nghiêng shear kèm 2 đường gạch ngang",
+        "path": "test_dataset/captcha_cropped/56.png"
+    },
+    "57.png": {
+        "filename": "57.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "a8K3m",
+        "label_status": "verified",
+        "note": "CAPTCHA nền chuyển sắc gradient, chữ hoa thường lẫn lộn",
+        "path": "test_dataset/captcha_cropped/57.png"
+    },
+    "58.png": {
+        "filename": "58.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "T4b9R",
+        "label_status": "verified",
+        "note": "CAPTCHA nền gradient mờ nhẹ kèm nhiễu Gaussian",
+        "path": "test_dataset/captcha_cropped/58.png"
+    },
+    "59.png": {
+        "filename": "59.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "n6E2W",
+        "label_status": "verified",
+        "note": "CAPTCHA nền gradient pastel với ký tự xoay ngẫu nhiên",
+        "path": "test_dataset/captcha_cropped/59.png"
+    },
+    "60.png": {
+        "filename": "60.png",
+        "group_id": 4,
+        "group_name": "Nhóm 4 – CAPTCHA chữ phổ biến",
+        "ground_truth": "8H5cP",
+        "label_status": "verified",
+        "note": "CAPTCHA nền gradient 2 tông màu có đường kẻ mảnh",
+        "path": "test_dataset/captcha_cropped/60.png"
     }
 }

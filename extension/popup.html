@@ -8,7 +8,6 @@
 </head>
 <body>
 
-  <!-- KHU VỰC 1: HEADER & TRẠNG THÁI KẾT NỐI -->
   <header class="app-header">
     <div class="brand">
       <div class="logo-box">
@@ -29,7 +28,6 @@
 
   <main class="main-content">
 
-    <!-- KHU VỰC 2: WEBSITE NỘI BỘ ĐANG ĐƯỢC CẤP QUYỀN -->
     <section class="card domain-card">
       <div class="card-header">
         <span class="card-icon">🌐</span>
@@ -41,13 +39,11 @@
       </div>
     </section>
 
-    <!-- TAB ĐIỀU HƯỚNG NGUỒN ẢNH: TRANG WEB HOẶC BỘ DỮ LIỆU TỔNG HỢP (LEVEL 1-5) -->
     <nav class="mode-tabs">
       <button type="button" class="tab-btn active" id="tabLiveSite">📸 Lấy từ Web Hiện Tại</button>
       <button type="button" class="tab-btn" id="tabSynthetic">🧪 Bộ Dữ Liệu Test (L1-L5)</button>
     </nav>
 
-    <!-- KHU VỰC 3: CHỌN ẢNH TỪ WEB NỘI BỘ -->
     <section id="panelLiveSite" class="source-panel active">
       <div class="button-grid">
         <button id="btnPickFromPage" class="btn btn-primary" title="Rê chuột và nhấp chọn ảnh trực tiếp trên trang web">
@@ -59,7 +55,6 @@
       </div>
     </section>
 
-    <!-- BỘ KIỂM THỬ CAPTCHA TỔNG HỢP 5 LEVEL -->
     <section id="panelSynthetic" class="source-panel">
       <div class="form-row">
         <label for="selectDatasetSample" class="field-label">Chọn mẫu kiểm thử:</label>
@@ -73,7 +68,6 @@
       </div>
     </section>
 
-    <!-- KHU VỰC 4: XEM TRƯỚC ẢNH & TẢI VỀ -->
     <section class="card preview-card">
       <div class="card-header space-between">
         <div class="flex-align">
@@ -96,7 +90,6 @@
       </div>
     </section>
 
-    <!-- CẤU HÌNH TIỀN XỬ LÝ (PREPROCESSING OPTIONS) -->
     <section class="card preprocessing-card">
       <div class="card-header">
         <span class="card-icon">⚙️</span>
@@ -115,7 +108,6 @@
       </div>
     </section>
 
-    <!-- KHU VỰC 5: NÚT RUN OCR -->
     <div class="action-row">
       <button id="btnRunOcr" class="btn btn-run" disabled>
         <span id="ocrBtnSpinner" class="spinner-small" style="display: none;"></span>
@@ -123,7 +115,6 @@
       </button>
     </div>
 
-    <!-- KHU VỰC 6 & 7: KẾT QUẢ NHẬN DẠNG & THÔNG TIN THỜI GIAN/ĐỘ TIN CẬY -->
     <section id="resultCard" class="card result-card" style="display: none;">
       <div class="card-header space-between">
         <div class="flex-align">
@@ -141,13 +132,11 @@
         </div>
       </div>
 
-      <!-- THÔNG TIN ĐÁP ÁN CHUẨN (NẾU CÓ) -->
       <div id="gtRow" class="gt-row" style="display: none;">
         <span class="gt-title">Đáp án chuẩn (Ground Truth):</span>
         <strong id="gtText" class="gt-val">--</strong>
       </div>
 
-      <!-- KHU VỰC 7: THỜI GIAN XỬ LÝ & ĐỘ TIN CẬY -->
       <div class="metrics-grid">
         <div class="metric-item">
           <span class="metric-label">⏱️ Thời gian:</span>
@@ -163,14 +152,12 @@
         </div>
       </div>
 
-      <!-- XEM TRƯỚC ẢNH ĐƯỢC ĐƯA VÀO OCR -->
       <div id="processedPreviewBox" class="processed-box" style="display: none;">
         <div class="preview-mini-title">Ảnh sau tiền xử lý (Input Tesseract):</div>
         <img id="processedImg" class="processed-img" alt="Processed">
       </div>
     </section>
 
-    <!-- KHU VỰC 8 & 9: LỊCH SỬ KIỂM THỬ & NÚT XÓA / XUẤT CSV -->
     <section class="card history-card">
       <div class="card-header space-between">
         <div class="flex-align">
@@ -204,7 +191,6 @@
       </div>
     </section>
 
-    <!-- KHU VỰC 10: CÀI ĐẶT BACKEND URL -->
     <section class="card settings-card">
       <details id="settingsAccordion">
         <summary class="settings-summary">
@@ -237,6 +223,8 @@
     <span>CAPTCHA Developer Tool • OpenCV & Tesseract</span>
   </footer>
 
-  <script src="popup.js"></script>
+  <script src="popup.js">
+
+</script>
 </body>
 </html>

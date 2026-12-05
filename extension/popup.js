@@ -1,32 +1,20 @@
-/**
- * popup.js - Logic điều khiển CAPTCHA Developer Assistant
- * Tích hợp đầy đủ 10 khu vực chức năng theo yêu cầu.
- */
-
 document.addEventListener("DOMContentLoaded", () => {
-  // Biến trạng thái toàn cục
   let currentImageBase64 = null;
   let currentGroundTruth = "";
-  let currentImageSource = "web";
   let backendBaseUrl = "http://localhost:8000";
   let testSamples = [];
   let testHistory = [];
 
-  // ============================================================================
-  // DOM ELEMENTS
-  // ============================================================================
   const connBadge = document.getElementById("connBadge");
   const connStatusText = document.getElementById("connStatusText");
   const currentDomainEl = document.getElementById("currentDomain");
   const domainAuthStatusEl = document.getElementById("domainAuthStatus");
 
-  // Tabs
   const tabLiveSite = document.getElementById("tabLiveSite");
   const tabSynthetic = document.getElementById("tabSynthetic");
   const panelLiveSite = document.getElementById("panelLiveSite");
   const panelSynthetic = document.getElementById("panelSynthetic");
 
-  // Buttons & Inputs
   const btnPickFromPage = document.getElementById("btnPickFromPage");
   const btnAutoDetect = document.getElementById("btnAutoDetect");
   const selectDatasetSample = document.getElementById("selectDatasetSample");
@@ -46,7 +34,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const ocrBtnSpinner = document.getElementById("ocrBtnSpinner");
   const ocrBtnText = document.getElementById("ocrBtnText");
 
-  // Result Elements
   const resultCard = document.getElementById("resultCard");
   const resultText = document.getElementById("resultText");
   const resultMatchBadge = document.getElementById("resultMatchBadge");
@@ -60,21 +47,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const processedPreviewBox = document.getElementById("processedPreviewBox");
   const processedImg = document.getElementById("processedImg");
 
-  // History Elements
   const historyCount = document.getElementById("historyCount");
   const historyBody = document.getElementById("historyBody");
   const btnClearHistory = document.getElementById("btnClearHistory");
   const btnExportCsv = document.getElementById("btnExportCsv");
 
-  // Settings Elements
   const inputBackendUrl = document.getElementById("inputBackendUrl");
   const btnSaveBackend = document.getElementById("btnSaveBackend");
   const btnTestConn = document.getElementById("btnTestConn");
   const settingsStatusMsg = document.getElementById("settingsStatusMsg");
 
-  // ============================================================================
-  // 1. KHỞI TẠO CẤU HÌNH & KIỂM TRA KẾT NỐI (HEALTH CHECK)
-  // ============================================================================
   function khoiTao() {
     chrome.storage.local.get(["backendUrl", "localHistory"], (data) => {
       if (data.backendUrl) {
@@ -118,9 +100,6 @@ document.addEventListener("DOMContentLoaded", () => {
     connStatusText.textContent = text;
   }
 
-  // ============================================================================
-  // 2. KIỂM TRA DOMAIN NỘI BỘ ĐƯỢC CẤP QUYỀN
-  // ============================================================================
   function kiemTraDomainTrangHienTai() {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (!tabs || tabs.length === 0) {
@@ -137,7 +116,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const port = parsed.port ? `:${parsed.port}` : "";
         currentDomainEl.textContent = `${host}${port}`;
 
-        // Kiểm tra whitelist domain nội bộ
         const isInternal = (
           host === "localhost" ||
           host === "127.0.0.1" ||
@@ -148,11 +126,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         datHopLeDomain(isInternal);
 
-        // Nếu domain hợp lệ, thử tự động tìm ảnh CAPTCHA
         if (isInternal) {
           chrome.tabs.sendMessage(tab.id, { action: "GET_PAGE_INFO" }, (res) => {
             if (chrome.runtime.lastError) {
-              // Content script có thể chưa được nạp
               return;
             }
             if (res && res.hasCaptcha && res.captchaData && res.captchaData.base64) {
@@ -181,15 +157,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // ============================================================================
-  // 3. ĐIỀU HƯỚNG TABS (LIVE WEB HOẶC SYNTHETIC DATASET)
-  // ============================================================================
   tabLiveSite.addEventListener("click", () => {
     tabLiveSite.classList.add("active");
     tabSynthetic.classList.remove("active");
     panelLiveSite.classList.add("active");
     panelSynthetic.classList.remove("active");
-    currentImageSource = "web";
     currentGroundTruth = "";
     gtRow.style.display = "none";
   });
@@ -199,16 +171,11 @@ document.addEventListener("DOMContentLoaded", () => {
     tabLiveSite.classList.remove("active");
     panelSynthetic.classList.add("active");
     panelLiveSite.classList.remove("active");
-    currentImageSource = "dataset";
-    // Tự động chọn mẫu đầu tiên nếu chưa có ảnh
     if (selectDatasetSample.value) {
       chonMauKiemThu(selectDatasetSample.value);
     }
   });
 
-  // ============================================================================
-  // 4. CHỌN ẢNH TỪ WEB (ELEMENT PICKER & AUTO DETECT)
-  // ============================================================================
   btnPickFromPage.addEventListener("click", () => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (!tabs || tabs.length === 0) return;
@@ -223,12 +190,10 @@ document.addEventListener("DOMContentLoaded", () => {
           ganAnhXemTruoc(response.base64, "Đã chọn từ trang web");
         }
       });
-      // Đóng popup tạm thời để người dùng click trên trang web
       window.close();
     });
   });
 
-  // Lắng nghe khi content script chọn được ảnh và phát thông điệp
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg.type === "CAPTCHA_PICKED" && msg.data && msg.data.base64) {
       ganAnhXemTruoc(msg.data.base64, "Đã chọn từ trang web");
@@ -252,9 +217,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // ============================================================================
-  // 5. BỘ DỮ LIỆU KIỂM THỬ TỔNG HỢP (LEVEL 1-5)
-  // ============================================================================
   async function taiDanhSachMauKiemThu() {
     try {
       const res = await fetch(`${backendBaseUrl}/api/extension/test-samples`);
@@ -272,16 +234,14 @@ document.addEventListener("DOMContentLoaded", () => {
   function hienThiDanhSachMau(samples) {
     selectDatasetSample.innerHTML = '<option value="">-- Chọn ảnh CAPTCHA để kiểm thử --</option>';
 
-    // Gom nhóm theo Level
     const groups = {
-      1: "Level 1: Chữ rõ, ít nhiễu",
-      2: "Level 2: Chữ bị nghiêng, nhiễu nhẹ",
-      3: "Level 3: Chữ chồng lấn, đường nhiễu",
-      4: "Level 4: Nhiều màu, nền phức tạp",
-      5: "Level 5: Chữ biến dạng, tương phản thấp"
+      1: "Nhóm 1: CAPTCHA có lưới ô vuông",
+      2: "Nhóm 2: CAPTCHA chữ biến dạng",
+      3: "Nhóm 3: CAPTCHA nhiễu phức tạp & chữ rỗng 3D",
+      4: "Nhóm 4: CAPTCHA chữ phổ biến"
     };
 
-    for (let lvl = 1; lvl <= 5; lvl++) {
+    for (let lvl = 1; lvl <= 4; lvl++) {
       const optGroup = document.createElement("optgroup");
       optGroup.label = `📌 ${groups[lvl]}`;
 
@@ -313,14 +273,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!sample) return;
 
     currentGroundTruth = sample.ground_truth;
-    currentImageSource = `Dataset: ${sample.difficulty || 'Level ' + sample.level}`;
 
-    // Cập nhật thông tin Level & mô tả
-    sampleLevelBadge.textContent = `Level ${sample.level}`;
+    sampleLevelBadge.textContent = `Nhóm ${sample.level}`;
     sampleDesc.textContent = `${sample.mo_ta} (Chuẩn: ${sample.ground_truth})`;
     sampleMetaBox.style.display = "flex";
 
-    // Tải ảnh từ backend
     try {
       const imgUrl = `${backendBaseUrl}${sample.image_url}`;
       const res = await fetch(imgUrl);
@@ -335,9 +292,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // ============================================================================
-  // 6. XEM TRƯỚC ẢNH & TẢI ẢNH VỀ MÁY
-  // ============================================================================
   function ganAnhXemTruoc(dataUrl, sourceLabel) {
     currentImageBase64 = dataUrl;
     previewImg.src = dataUrl;
@@ -348,7 +302,6 @@ document.addEventListener("DOMContentLoaded", () => {
     btnDownloadImg.disabled = false;
     btnRunOcr.disabled = false;
 
-    // Đo kích thước ảnh tự nhiên
     const tempImg = new Image();
     tempImg.onload = () => {
       imgDimensions.textContent = `Kích thước: ${tempImg.naturalWidth} x ${tempImg.naturalHeight} px`;
@@ -366,16 +319,12 @@ document.addEventListener("DOMContentLoaded", () => {
     a.remove();
   });
 
-  // ============================================================================
-  // 7. CHẠY OCR (RUN OCR ENGINE)
-  // ============================================================================
   btnRunOcr.addEventListener("click", async () => {
     if (!currentImageBase64) {
       alert("Vui lòng chọn ảnh CAPTCHA trước khi chạy OCR.");
       return;
     }
 
-    // Hiển thị trạng thái loading
     btnRunOcr.disabled = true;
     ocrBtnSpinner.style.display = "inline-block";
     ocrBtnText.textContent = "Đang xử lý OCR...";
@@ -411,14 +360,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // ============================================================================
-  // 8. HIỂN THỊ KẾT QUẢ & CÁC THAO TÁC (COPY, ĐIỀN VÀO WEB)
-  // ============================================================================
   function hienThiKetQuaOcr(res) {
     resultCard.style.display = "block";
     resultText.textContent = res.recognized_text || "(Trống)";
 
-    // Đáp án chuẩn & Trạng thái đúng/sai
     if (res.ground_truth) {
       gtRow.style.display = "flex";
       gtText.textContent = res.ground_truth;
@@ -436,13 +381,11 @@ document.addEventListener("DOMContentLoaded", () => {
       resultMatchBadge.className = "match-badge";
     }
 
-    // Số liệu đo đạc
     const timeInMs = Math.round(res.processing_time * 1000);
     metricTime.textContent = `${timeInMs} ms (~${res.processing_time}s)`;
     metricConf.textContent = `${res.confidence}%`;
     metricMethod.textContent = res.preprocessing_method || selectPreprocessing.options[selectPreprocessing.selectedIndex].text;
 
-    // Xem trước ảnh tiền xử lý
     if (res.preview_processed) {
       processedImg.src = res.preview_processed;
       processedPreviewBox.style.display = "block";
@@ -479,9 +422,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // ============================================================================
-  // 9. QUẢN LÝ LỊCH SỬ & XUẤT CSV
-  // ============================================================================
   function luuVaoLichSu(res) {
     const item = {
       id: Date.now(),
@@ -537,7 +477,6 @@ document.addEventListener("DOMContentLoaded", () => {
     chrome.storage.local.set({ localHistory: [] });
     hienThiLichSu();
 
-    // Báo backend dọn dẹp lịch sử trên server
     try {
       await fetch(`${backendBaseUrl}/api/extension/history`, { method: "DELETE" });
     } catch (e) {}
@@ -572,9 +511,6 @@ document.addEventListener("DOMContentLoaded", () => {
     URL.revokeObjectURL(url);
   });
 
-  // ============================================================================
-  // 10. CÀI ĐẶT BACKEND URL
-  // ============================================================================
   btnSaveBackend.addEventListener("click", () => {
     const url = inputBackendUrl.value.trim().replace(/\/+$/, "");
     if (!url) {
@@ -604,7 +540,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Helper escape html
   function escapeHtml(text) {
     if (!text) return "";
     return text.replace(/[&<>"']/g, (m) => {
@@ -612,6 +547,5 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Khởi chạy
   khoiTao();
 });
